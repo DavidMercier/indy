@@ -133,23 +133,23 @@ open a plot interactively or save one with ``--output``::
 To override the data location on Windows, append for example
 ``--data-root C:\github``.
 
-* `NIMS notebook <../notebooks/nims.ipynb>`_: the bundled
+* `NIMS notebook <https://github.com/DavidMercier/indy/blob/main/notebooks/nims.ipynb>`_: the bundled
   ``MTS_3films_Au-Ti-SiO2-Si_CSM-1nm.txt`` has six columns, in nm, mN
   and N/m. The example uses depth, load and stiffness, with an ideal area
   and no CSM correction. It reports composite hardness and combined modulus,
   **not** a fit of three separate films.
-* `PopIn notebook <../notebooks/popin.ipynb>`_: the 50-sheet
+* `PopIn notebook <https://github.com/DavidMercier/indy/blob/main/notebooks/popin.ipynb>`_: the 50-sheet
   ``mts-XP_Indcon5um_Al2O3-40nm.xls`` workbook uses nm and mN and has a
   loading/hold segment marker. Events are threshold candidates, not
   confirmed pop-ins. The Weibull CDF excludes unobserved and nonpositive
   events, without censoring correction.
-* `STABiX notebook <../notebooks/stabix.ipynb>`_: the measured
+* `STABiX notebook <https://github.com/DavidMercier/indy/blob/main/notebooks/stabix.ipynb>`_: the measured
   ``MPIE_Ti_alloy_GF2_RDdownTDright.txt`` grain file and
   ``MPIE_Ti_alloy_RB_RDdownTDright.txt`` boundary file provide orientations
   and traced boundaries. The script uses the first alpha-alpha segment and
   three HCP **basal** systems specified explicitly, not all HCP systems;
   the plotted maximum cannot establish slip activity.
-* `TriDiMap notebook <../notebooks/tridimap.ipynb>`_: the 625 GPa E/H pairs
+* `TriDiMap notebook <https://github.com/DavidMercier/indy/blob/main/notebooks/tridimap.ipynb>`_: the 625 GPa E/H pairs
   from ``MTS_example1_25x25_flower.xls`` are a steel matrix/carbide example.
   The 25-by-25 X-fast serpentine raster follows the source example, but its
   summary lacks XY coordinates or spacing. Verify the assumed orientation.
@@ -168,6 +168,6 @@ validation before making scientific claims.
 Visual identity
 ---------------
 
-The logo and `PNG icon <assets/indy-icon.png>`_ and
-`multi-size ICO icon <assets/indy-icon.ico>`_ are derived from the supplied
-`source image <8429951.jpg>`_.
+The logo, :download:`PNG icon <assets/indy-icon.png>` and
+:download:`multi-size ICO icon <assets/indy-icon.ico>` are derived from the
+supplied source illustration.

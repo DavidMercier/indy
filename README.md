@@ -27,6 +27,9 @@ flow, assumptions and links to the original toolbox documentation.
 The [PNG icon](docs/assets/indy-icon.png) and
 [multi-size ICO icon](docs/assets/indy-icon.ico) are available for reuse.
 
+To build the documentation locally, install `docs/requirements.txt` and run
+`python -m sphinx -b html docs docs/_build/html`.
+
 ## Example
 
 ```python
