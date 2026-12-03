@@ -2,8 +2,8 @@ toolboxes-illustration.jpg
 Illustration published by David Mercier in the LinkedIn post supplied for
 this app's presentation:
 https://www.linkedin.com/feed/update/urn:li:activity:7531369252814036992/
-The illustration describes the wider toolbox ecosystem, not the capabilities
-of every indy interface. It is not experimental data or a generated result.
+The illustration describes the wider toolbox ecosystem, not full indy feature
+parity. It is not experimental data or a generated result.
 Attribution does not grant additional rights to third-party artwork.
 
 indy-icon.png and indy-icon.ico are the existing indy project assets.

@@ -1,4 +1,6 @@
 .venv/
+.release-venv/
+.package-test/
 __pycache__/
 *.py[cod]
 *.egg-info/

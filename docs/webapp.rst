@@ -1,5 +1,5 @@
-Interactive web apps
-====================
+Streamlit web app
+=================
 
 Streamlit workbench
 -------------------
@@ -16,11 +16,14 @@ It describes the wider scientific toolbox ecosystem; it is not a claim of
 complete feature parity or an automatically integrated pipeline. ScratchPlot
 is not an indy workflow.
 
-Install it in your active Python environment and launch it from the project
-directory::
+See :doc:`installation` for downloaded wheels and publishing on PyPI.
+From a source checkout, install it in your active Python environment::
 
-    python -m pip install -e ".[streamlit]"
+    python -m pip install ".[streamlit]"
     indy-ui
+
+After installation, ``indy-ui`` works from any directory; a checkout is not
+required. Use an editable install (``-e``) only when developing the source.
 
 Open ``http://127.0.0.1:8501``. In PowerShell, use a second terminal to open your
 browser::
@@ -37,8 +40,9 @@ script directly from the checkout::
 
     python -m streamlit run src\indy\streamlit_app.py --server.address=127.0.0.1
 
-Keep the server terminal open; Ctrl+C stops it. The Streamlit app does not
-require the REST server to be running.
+Keep the server terminal open; Ctrl+C stops it. The launcher binds to
+localhost and disables usage telemetry. Do not expose the app to an untrusted
+network without appropriate authentication and deployment protections.
 
 Workflows in the left menu
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -114,85 +118,3 @@ Orientations, coordinate frames, scan order, and units require verification.
 Grid coordinates are indices, and a 2D boundary trace does not establish a
 full grain-boundary plane. Separate experiments are not spatially registered
 or correlated by this app.
-
-Separate REST service
----------------------
-
-The existing FastAPI browser interface and JSON REST API remain available.
-Its landing page includes a capability overview, a local copy of the
-illustration, documentation and contact links. Use **Start an analysis** to
-reach the CSV form, or **API docs** to open the interactive REST documentation.
-The notebook-derived options above are exposed through the Python API and
-Streamlit; they do not add or change REST request fields.
-Install and start them separately with::
-
-    python -m pip install -e ".[web]"
-    python -m indy.webapp
-
-Open ``http://127.0.0.1:8000`` in a browser. The service binds to localhost by
-default; do not expose it to an untrusted network without adding appropriate
-authentication and deployment protections. Uploaded files are processed in
-memory and are not saved to disk. Each CSV is limited to 10 MiB and each map
-to 100,000 pixels.
-
-Opening the app from PowerShell
--------------------------------
-
-Keep the server terminal open. In a second PowerShell terminal, open the URL
-in your default browser with::
-
-    Start-Process "http://127.0.0.1:8000"
-
-A URL on its own is not a PowerShell command; alternatively, paste it into
-your browser's address bar.
-
-If startup reports ``WinError 10048``, another process is already using the
-port. Leave that process running and choose another port, for example::
-
-    python -m indy.webapp --port 8001
-
-After startup succeeds, open the matching URL from a second terminal::
-
-    Start-Process "http://127.0.0.1:8001"
-
-Press Ctrl+C in the server terminal when you want to stop the app.
-
-Supported inputs
-----------------
-
-Choose Nanoindentation, EBSD, or both. The combined option runs each dataset
-independently; it does not register, correlate, or overlay the maps.
-
-* **Nanoindentation:** upload a numeric comma-separated file with one
-  indentation per row and depth, load, and stiffness columns. Set the grid
-  dimensions and column indices in the form. Defaults assume depth in nm,
-  load in mN, and stiffness in N/m. Unit scale fields convert depth and load
-  to metres and newtons. The analysis calculates ideal-tip Oliver-Pharr
-  hardness and combined indentation modulus maps. Invalid contact measurements
-  are omitted from the maps. KAMM and H/E clustering are optional. The ideal
-  area coefficient is an approximation, not an instrument calibration.
-* **EBSD:** upload one orientation per pixel, with Bunge ZXZ Euler angles
-  ``phi1, Phi, phi2`` in degrees. Set the grid dimensions, CSV columns, cubic
-  crystal structure (FCC or BCC), and sample-frame loading direction. The map
-  shows the maximum Schmid factor across the generated cubic slip systems.
-  HCP and vendor-specific EBSD formats are not currently supported; export
-  Euler angles to a numeric CSV first.
-
-In both cases, rows must be in acquisition order. Enable serpentine layout
-when alternate scan rows were acquired in reverse. No physical spacing,
-coordinates, calibration, or registration is inferred.
-
-REST API
---------
-
-* ``GET /api/health`` returns service status.
-* ``GET /api/analyses`` lists the available analysis modes.
-* ``POST /api/analyze`` accepts multipart form data. It returns JSON summaries,
-  numerical map values (``null`` for omitted/nonfinite values), and PNG plots
-  as data URLs. The form field names and types are described by
-  ``GET /docs`` (the generated OpenAPI interface).
-
-For ``POST /api/analyze``, send ``dataset_type`` as ``ni``, ``ebsd``, or
-``both``, along with positive integer ``rows`` and ``columns``. Include
-``ni_file`` and/or ``ebsd_file`` as required by the selected mode. The browser
-form exposes the supported column, unit, grid, and model settings.

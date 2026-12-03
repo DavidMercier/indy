@@ -1,0 +1,124 @@
+Installation and publishing
+===========================
+
+``indy-indentation`` is the distribution name; ``indy`` is the Python import
+name. Python 3.10 or newer is required. Streamlit is the interactive web
+interface; it is optional for users who only need the scientific library.
+
+The project has not yet been published to PyPI. Building a wheel creates a
+downloadable package, but does not publish it or enable installation by name
+from PyPI.
+
+Install from source
+-------------------
+
+In a downloaded or cloned checkout::
+
+    python -m pip install ".[streamlit]"
+    indy-ui
+
+For the library alone, use ``python -m pip install .``. Developers can use
+``python -m pip install -e ".[streamlit]"`` so source edits take effect without
+reinstalling. Normal users do not need an editable install.
+
+Install a downloaded wheel
+--------------------------
+
+Download the wheel attached to a GitHub Release or supplied by a maintainer.
+From the directory containing the downloaded file::
+
+    python -m pip install ".\indy_indentation-0.2.0-py3-none-any.whl[streamlit]"
+    indy-ui
+
+Replace the filename when installing another release. Pip installs the
+declared dependencies; no source checkout or sibling toolbox is needed.
+Omit ``[streamlit]`` to install only the library. The theme, welcome
+illustration and synthetic reference datasets are included in the package.
+
+Open ``http://127.0.0.1:8501``. In PowerShell, use a second terminal::
+
+    Start-Process "http://127.0.0.1:8501"
+
+After installation, ``indy-ui`` can be launched from any directory. If the
+command is not found, activate the Python environment used for installation
+or invoke its ``Scripts\indy-ui.exe``. See :doc:`webapp` for formats, port
+selection and scientific limitations.
+
+Build downloadable distributions
+--------------------------------
+
+For maintainers, use a separate release environment so publishing-tool
+dependencies do not affect your development or documentation environment.
+From the project root, create and activate it in PowerShell::
+
+    python -m venv .release-venv
+    .\.release-venv\Scripts\Activate.ps1
+
+Then install the app and publishing tools, test, build and check the archives::
+
+    python -m pip install ".[streamlit]" build twine
+    python -m unittest discover -s tests
+    python -m build
+    python -m twine check dist\indy_indentation-0.2.0-py3-none-any.whl dist\indy_indentation-0.2.0.tar.gz
+
+``python -m build`` creates two files in ``dist``:
+
+* ``indy_indentation-0.2.0-py3-none-any.whl``: the ready-to-install package.
+* ``indy_indentation-0.2.0.tar.gz``: the source distribution, including
+  documentation, tests and example scripts.
+
+The wheel contains Python code rather than platform-specific compiled
+extensions. Its dependencies still need wheels compatible with the user's
+Python version and operating system.
+
+Before sharing, install the wheel into a new virtual environment and run the
+workbench from outside the checkout::
+
+    python -m venv .package-test
+    .\.package-test\Scripts\python.exe -m pip install ".\dist\indy_indentation-0.2.0-py3-none-any.whl[streamlit]"
+    .\.package-test\Scripts\indy-ui.exe
+
+Check all four workflows with the bundled synthetic data. Review the included
+project ``LICENSE`` and artwork ``NOTICE.txt`` before public distribution.
+Do not include measured private datasets or credentials.
+
+To share downloads without PyPI, create a release on
+`GitHub <https://github.com/DavidMercier/indy/releases>`_ and attach both
+archives. A GitHub Release is a download location, not a PyPI publication.
+
+Publish on PyPI
+---------------
+
+Create a `PyPI account <https://pypi.org/account/register/>`_, verify your email,
+enable two-factor authentication and set up publishing credentials.
+An optional rehearsal uses a separate TestPyPI account::
+
+    python -m twine upload --repository testpypi dist\indy_indentation-0.2.0-py3-none-any.whl dist\indy_indentation-0.2.0.tar.gz
+
+Once the release is validated, publish the same checked files to production::
+
+    python -m twine upload dist\indy_indentation-0.2.0-py3-none-any.whl dist\indy_indentation-0.2.0.tar.gz
+
+Supply the API token at Twine's hidden prompt; if a username is requested,
+use ``__token__``. Never put tokens in the repository, documentation or chat.
+For automated releases, prefer
+`PyPI Trusted Publishing <https://docs.pypi.org/trusted-publishers/>`_
+with GitHub Actions rather than storing a long-lived upload token.
+No upload is performed by building the package.
+
+After successful production publication, users can install by name::
+
+    python -m pip install "indy-indentation[streamlit]"
+    indy-ui
+
+For the library alone::
+
+    python -m pip install indy-indentation
+
+PyPI checks name availability when publishing. For each later release, update
+``project.version`` in ``pyproject.toml``, rebuild and use the new filenames.
+Published filenames cannot be overwritten, even after deletion. Upload only
+the files for the intended version, not stale archives from older builds.
+
+Further guidance:
+`Python Packaging User Guide <https://packaging.python.org/en/latest/tutorials/packaging-projects/>`_.

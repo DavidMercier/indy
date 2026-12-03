@@ -1,6 +1,6 @@
 # indy
 
-<img src="docs/assets/indy-logo.png" alt="indy: indentation and microstructure" width="900">
+<img src="https://raw.githubusercontent.com/DavidMercier/indy/main/docs/assets/indy-logo.png" alt="indy: indentation and microstructure" width="900">
 
 `indy` is a Python library for indentation and microstructure analysis,
 inspired by the NIMS, PopIn, STABiX and TriDiMap toolboxes. It is **not a
@@ -9,36 +9,60 @@ features, model options and validated workflows.
 
 ## Install
 
-Python 3.10 or newer is required. From this directory:
+Python 3.10 or newer is required. The distribution is named
+`indy-indentation`; import it as `indy`.
+
+From a downloaded or cloned source checkout:
 
 ```powershell
 python -m pip install .
 ```
 
-For development, use `python -m pip install -e .`. The distribution is named
-`indy-indentation`; import it as `indy`. This project has not been published
-to PyPI. Run tests with `python -m unittest discover -s tests`.
+For development only, use `python -m pip install -e .`.
+Run tests with `python -m unittest discover -s tests`.
 
 For four runnable source-data examples and Jupyter notebooks, install
 `python -m pip install -e ".[examples]"` and see the
-[integration guide](docs/integration.rst). It describes the common data
+[integration guide](https://indy-toolbox.readthedocs.io/en/latest/integration.html). It describes the common data
 flow, assumptions and links to the original toolbox documentation.
 
-For the Streamlit workbench, install `python -m pip install -e ".[streamlit]"`
-and run `indy-ui`. Open <http://127.0.0.1:8501> and use the left menu for
+For the Streamlit workbench, install `python -m pip install ".[streamlit]"`
+and run `indy-ui`. Open <http://127.0.0.1:8501>, start on **Welcome**, and use the left menu for
 **NIMS curves**, **PopIn curves**, **TriDiMap grids**, or **STABiX RB/GF2 files**.
-The separate REST API remains available with the `web` extra and
-`python -m indy.webapp`. See the [web app guide](docs/webapp.rst) for formats,
+See the [web app guide](https://indy-toolbox.readthedocs.io/en/latest/webapp.html) for formats,
 launch options, and scientific limitations.
+
+### Downloadable packages
+
+A wheel is a real installable package: users do not need a source checkout.
+From the folder containing a downloaded wheel:
+
+```powershell
+python -m pip install ".\indy_indentation-0.2.0-py3-none-any.whl[streamlit]"
+indy-ui
+```
+
+The project has not yet been published to PyPI. After publication, the normal
+installation will be:
+
+```powershell
+python -m pip install "indy-indentation[streamlit]"
+indy-ui
+```
+
+Omit `[streamlit]` for the Python library alone. See the
+[installation and publishing guide](https://indy-toolbox.readthedocs.io/en/latest/installation.html)
+for building wheel/source archives, sharing them through GitHub Releases,
+and publishing to PyPI.
 
 ## Reference datasets and notebook coverage
 
-Every installation includes a compact [reference datasets folder](src/indy/reference_datasets)
+Every installation includes a compact [reference datasets folder](https://github.com/DavidMercier/indy/tree/main/src/indy/reference_datasets)
 with synthetic NIMS curves, three PopIn curves, a two-population indentation grid,
 and matching STABiX GF2/RB files. Select **Use bundled synthetic reference data**
-on any Streamlit page; no sibling toolbox checkout is needed.
+on any Streamlit analysis page; no sibling toolbox checkout is needed.
 
-The [dataset guide](docs/reference_datasets.rst) documents units, provenance,
+The [dataset guide](https://indy-toolbox.readthedocs.io/en/latest/reference_datasets.html) documents units, provenance,
 hashes and expected results. Run all four self-contained examples with:
 
 ```powershell
@@ -47,8 +71,8 @@ python examples\reference_workflows.py all
 ```
 
 For Jupyter, install `.[examples,analysis]` and open the
-[reference notebook](notebooks/reference_datasets.ipynb).
-The [notebook coverage review](docs/notebook_coverage.rst) maps all 13 reviewed
+[reference notebook](https://github.com/DavidMercier/indy/blob/main/notebooks/reference_datasets.ipynb).
+The [notebook coverage review](https://indy-toolbox.readthedocs.io/en/latest/notebook_coverage.html) maps all 13 reviewed
 upstream notebooks to supported features and explicit gaps. Synthetic results
 demonstrate software behavior, not experimental validation.
 

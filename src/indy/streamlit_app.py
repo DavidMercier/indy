@@ -25,7 +25,7 @@ _text_table = st.cache_data(scope="session", max_entries=8)(read_numeric_table)
 _popin_workbook = st.cache_data(scope="session", max_entries=2)(load_popin_xls)
 _grid_workbook = st.cache_data(scope="session", max_entries=2)(load_tridimap_xls)
 _ebsd_pair = st.cache_data(scope="session", max_entries=2)(load_stabix_pair)
-_ASSETS = Path(__file__).with_name("web") / "assets"
+_ASSETS = Path(__file__).with_name("assets")
 _POST = "https://www.linkedin.com/feed/update/urn:li:activity:7531369252814036992/"
 _PROFILE = "https://www.linkedin.com/in/david-mercier-02803824/"
 _DOCS = "https://indy-toolbox.readthedocs.io/en/latest/"
