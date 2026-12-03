@@ -184,10 +184,3 @@ for NIMS and PopIn curves, TriDiMap H/E grids, and paired STABiX GF2/RB files.
 The example scripts and the app share the MTS workbook and GF2/RB readers.
 The workbench does not extend the underlying models to full MATLAB parity
 or automatically register different experiments.
-
-Visual identity
----------------
-
-The logo, :download:`PNG icon <assets/indy-icon.png>` and
-:download:`multi-size ICO icon <assets/indy-icon.ico>` are derived from the
-supplied source illustration.

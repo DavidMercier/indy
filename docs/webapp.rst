@@ -4,7 +4,18 @@ Interactive web apps
 Streamlit workbench
 -------------------
 
-The Streamlit app organizes the four workflows in a left-hand navigation menu.
+The Streamlit app opens on **Welcome**, with a short introduction, four
+workflow summaries, reference-data guidance, documentation and contact links.
+Choose an **Open workflow** link or use the left-hand navigation menu.
+The bundled light/dark theme works from an installed package as well as a
+checkout; appearance can be changed in Streamlit settings.
+
+The welcome illustration links to
+`David Mercier's LinkedIn post <https://www.linkedin.com/feed/update/urn:li:activity:7531369252814036992/>`_.
+It describes the wider scientific toolbox ecosystem; it is not a claim of
+complete feature parity or an automatically integrated pipeline. ScratchPlot
+is not an indy workflow.
+
 Install it in your active Python environment and launch it from the project
 directory::
 
@@ -32,7 +43,7 @@ require the REST server to be running.
 Workflows in the left menu
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Every page offers **Use bundled synthetic reference data**. This loads small,
+Every analysis page offers **Use bundled synthetic reference data**. This loads small,
 documented examples without an upload or sibling repository. See
 :doc:`reference_datasets` for units and known results. These are demonstrations,
 not measured validation data. The :doc:`notebook_coverage` review explains
@@ -108,6 +119,9 @@ Separate REST service
 ---------------------
 
 The existing FastAPI browser interface and JSON REST API remain available.
+Its landing page includes a capability overview, a local copy of the
+illustration, documentation and contact links. Use **Start an analysis** to
+reach the CSV form, or **API docs** to open the interactive REST documentation.
 The notebook-derived options above are exposed through the Python API and
 Streamlit; they do not add or change REST request fields.
 Install and start them separately with::

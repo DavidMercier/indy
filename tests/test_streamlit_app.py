@@ -91,10 +91,7 @@ class StreamlitWorkflowTests(unittest.TestCase):
         self.assertEqual(app.selectbox(key="stabix_phase_1").value, "Not analyzed")
 
     def test_nims_upload_analyzes_curve_and_excludes_invalid_contact(self):
-        path = Path(__file__).resolve().parents[1] / "src" / "indy" / "streamlit_app.py"
-        app = AppTest.from_file(str(path), default_timeout=20).run()
-        self.assertFalse(app.exception)
-        self.assertEqual(app.main.title[0].value, "NIMS curves")
+        app = self.page("nims", "nims_result")
         app.selectbox(key="nims_layout").select("Numeric CSV").run()
         app.file_uploader(key="nims_files").upload(
             "curve.csv", b"depth,load,stiffness\n0,0,50000\n100,1,50000\n110,1,50000\n",
@@ -104,6 +101,18 @@ class StreamlitWorkflowTests(unittest.TestCase):
         self.assertFalse(app.error)
         self.assertEqual(app.metric[0].value, "2 / 3")
         self.assertAlmostEqual(app.dataframe[0].value["Hardness (GPa)"].iloc[0], 5.64931855, places=6)
+
+    def test_welcome_registers_workflow_links_without_requesting_uploads(self):
+        path = Path(__file__).resolve().parents[1] / "src" / "indy" / "streamlit_app.py"
+        app = AppTest.from_file(str(path), default_timeout=20).run()
+        self.assertFalse(app.exception)
+        self.assertFalse(app.error)
+        self.assertFalse(app.file_uploader)
+        self.assertEqual(
+            [link.proto.page for link in app.get("page_link")],
+            ["nims", "popin", "tridimap", "stabix"],
+        )
+        self.assertTrue(all(link.proto.page_script_hash for link in app.get("page_link")))
 
     def test_upgrading_clears_old_result_shapes_with_a_notice(self):
         path = Path(__file__).resolve().parents[1] / "src" / "indy" / "streamlit_app.py"

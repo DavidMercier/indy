@@ -1,6 +1,7 @@
 """Streamlit workbench for the four supported measured-data workflows."""
 
 from dataclasses import asdict
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -24,6 +25,10 @@ _text_table = st.cache_data(scope="session", max_entries=8)(read_numeric_table)
 _popin_workbook = st.cache_data(scope="session", max_entries=2)(load_popin_xls)
 _grid_workbook = st.cache_data(scope="session", max_entries=2)(load_tridimap_xls)
 _ebsd_pair = st.cache_data(scope="session", max_entries=2)(load_stabix_pair)
+_ASSETS = Path(__file__).with_name("web") / "assets"
+_POST = "https://www.linkedin.com/feed/update/urn:li:activity:7531369252814036992/"
+_PROFILE = "https://www.linkedin.com/in/david-mercier-02803824/"
+_DOCS = "https://indy-toolbox.readthedocs.io/en/latest/"
 
 
 def _text_options(prefix: str, *, whitespace: bool = False) -> tuple[str | None, int]:
@@ -658,8 +663,86 @@ def _stabix_page() -> None:
     st.dataframe(schmid_rows, alt="Maximum uniaxial Schmid factor by analyzed grain and phase.")
 
 
+def _workflow_pages() -> dict:
+    return {
+        "Indentation curves": [
+            st.Page(_nims_page, title="NIMS curves", icon=":material/show_chart:",
+                    url_path="nims",
+                    help="Load curves with stiffness and calculate contact properties."),
+            st.Page(_popin_page, title="PopIn curves", icon=":material/bolt:", url_path="popin",
+                    help="Find displacement-jump candidates and inspect selected-event statistics."),
+        ],
+        "Maps and microstructure": [
+            st.Page(_tridimap_page, title="TriDiMap grid", icon=":material/grid_on:",
+                    url_path="tridimap", help="Plot measured H/E grids, KAMM, and clusters."),
+            st.Page(_stabix_page, title="STABiX EBSD", icon=":material/hub:", url_path="stabix",
+                    help="Load matching RB/GF2 files and calculate slip-transfer geometry."),
+        ],
+    }
+
+
+def _home_page() -> None:
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.image(str(_ASSETS / "indy-icon.png"), width=76, alt="indy materials-analysis icon")
+        with st.container():
+            st.title("indy")
+            st.caption("Indentation and microstructure, in one research workbench.")
+    st.header("Turn your measurements into materials insight.")
+    st.write("Explore indentation curves, displacement bursts, mechanical-property maps and "
+             "grain-boundary geometry. Choose a workflow, load your data, and review the "
+             "analysis with clear units and explicit scientific assumptions.")
+    with st.container(horizontal=True):
+        st.badge("Local processing", icon=":material/computer:", color="blue")
+        st.badge("4 workflows", icon=":material/apps:", color="green")
+        st.badge("Reference datasets included", icon=":material/database:", color="blue")
+    st.subheader("Choose your workflow", icon=":material/route:")
+    summaries = {
+        "nims": ("Contact mechanics and layered-film response.", "Depth, load and stiffness / TXT or CSV"),
+        "popin": ("Displacement-burst candidates and selected-event statistics.", "Loading curves / MTS XLS or numeric text"),
+        "tridimap": ("Hardness, modulus, heterogeneity and statistical populations.", "Indentation grids / MTS XLS or H/E text"),
+        "stabix": ("Slip transfer, Schmid factors and same-phase disorientation.", "Paired grain and boundary files / GF2 + RB"),
+    }
+    with st.grid(2, min_column_width=300, gap="medium"):
+        for pages in _workflow_pages().values():
+            for page in pages:
+                with st.container(border=True, height="stretch"):
+                    st.subheader(page.title, icon=page.icon)
+                    description, inputs = summaries[page.url_path]
+                    st.write(description)
+                    st.caption(inputs)
+                    st.page_link(page, label="Open workflow", icon=":material/arrow_forward:")
+    st.subheader("From experiments to materials design", icon=":material/science:")
+    st.image(str(_ASSETS / "toolboxes-illustration.jpg"), width="stretch",
+             alt="David Mercier's toolbox overview connects PopIn, NIMS, STABiX, TriDiMap and "
+                 "ScratchPlot to experimental evidence and materials design.")
+    st.caption("Illustration from David Mercier's LinkedIn post. It describes the wider toolbox "
+               "ecosystem, not complete feature parity or an automatically integrated pipeline. "
+               "ScratchPlot is not an indy workflow.")
+    st.link_button("Read the LinkedIn post", _POST, icon=":material/article:")
+    resources, contact_column = st.columns(2, gap="large")
+    with resources.container(border=True, height="stretch"):
+        st.subheader("Explore and learn", icon=":material/menu_book:")
+        st.markdown(f"[Documentation]({_DOCS})  \n"
+                    f"[Reference datasets]({_DOCS}reference_datasets.html)  \n"
+                    f"[Notebook coverage]({_DOCS}notebook_coverage.html)  \n"
+                    "[Source code](https://github.com/DavidMercier/indy)")
+        st.caption("New to indy? Enable 'Use bundled synthetic reference data' on any workflow page.")
+    with contact_column.container(border=True, height="stretch"):
+        st.subheader("Contact and feedback", icon=":material/forum:")
+        st.write("Developed by David Mercier. Share feedback, discuss nanomechanics and "
+                 "materials characterization, or suggest a collaboration.")
+        st.link_button("Connect on LinkedIn", _PROFILE, icon=":material/person:")
+        st.link_button("Report an issue", "https://github.com/DavidMercier/indy/issues",
+                       icon=":material/bug_report:")
+    st.caption("Research building blocks, not certified measurements. Verify calibrations and "
+               "coordinate conventions. Separate experiments are not automatically registered.")
+
+
 def main() -> None:
-    st.set_page_config(layout="wide", initial_sidebar_state="expanded")
+    st.set_page_config(page_icon=str(_ASSETS / "indy-icon.png"),
+                       layout="wide", initial_sidebar_state="auto")
+    st.logo(str(_ASSETS / "indy-icon.png"), link=_DOCS,
+            icon_image=str(_ASSETS / "indy-icon.png"), size="large")
     result_keys = ("nims_result", "popin_result", "grid_result", "stabix_data", "stabix_result")
     if st.session_state.get("_indy_result_version") != 1:
         if any(st.session_state.get(name) is not None for name in result_keys):
@@ -670,26 +753,15 @@ def main() -> None:
     with st.sidebar:
         st.title("indy")
         st.caption("Indentation and microstructure workbench")
+        st.markdown(f"[Guide]({_DOCS}) / [Contact]({_PROFILE})")
     page = st.navigation(
-        {
-            "Indentation curves": [
-                st.Page(_nims_page, title="NIMS curves", icon=":material/show_chart:",
-                        url_path="nims", default=True,
-                        help="Load curves with stiffness and calculate contact properties."),
-                st.Page(_popin_page, title="PopIn curves", icon=":material/bolt:", url_path="popin",
-                        help="Find displacement-jump candidates and inspect first-event statistics."),
-            ],
-            "Maps and microstructure": [
-                st.Page(_tridimap_page, title="TriDiMap grid", icon=":material/grid_on:",
-                        url_path="tridimap", help="Plot measured H/E grids, KAMM, and clusters."),
-                st.Page(_stabix_page, title="STABiX EBSD", icon=":material/hub:", url_path="stabix",
-                        help="Load matching RB/GF2 files and calculate slip-transfer geometry."),
-            ],
-        },
+        {"Start here": [st.Page(_home_page, title="Welcome", icon=":material/home:",
+                                default=True)], **_workflow_pages()},
         position="sidebar",
     )
-    st.title(page.title)
-    st.caption("Research building blocks: verify calibrations, units, loading segments, and orientation conventions.")
+    if page.title != "Welcome":
+        st.title(page.title)
+        st.caption("Research building blocks: verify calibrations, units, loading segments, and orientation conventions.")
     page.run()
 
 

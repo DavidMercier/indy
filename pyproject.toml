@@ -23,4 +23,4 @@ indy-ui = "indy._streamlit_cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-indy = ["web/*.html", "reference_datasets/*.csv", "reference_datasets/*.txt", "reference_datasets/*.json"]
+indy = [".streamlit/*.toml", "web/*.html", "web/assets/*", "reference_datasets/*.csv", "reference_datasets/*.txt", "reference_datasets/*.json"]

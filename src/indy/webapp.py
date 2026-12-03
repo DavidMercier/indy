@@ -9,6 +9,7 @@ from typing import Literal
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from scipy.spatial.transform import Rotation
 
 from . import contact, maps, slip
@@ -19,6 +20,7 @@ _MAX_MAP_PIXELS = 100_000
 _INDEX_HTML = Path(__file__).with_name("web") / "index.html"
 
 app = FastAPI(title="indy analysis", version="0.2.0")
+app.mount("/assets", StaticFiles(directory=_INDEX_HTML.parent / "assets"), name="assets")
 
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)

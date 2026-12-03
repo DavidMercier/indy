@@ -1,6 +1,7 @@
 import base64
 import importlib.util
 import unittest
+from html.parser import HTMLParser
 
 import numpy as np
 
@@ -23,6 +24,28 @@ class WebAppTests(unittest.TestCase):
         choices = self.client.get("/api/analyses").json()["analyses"]
         self.assertEqual([choice["id"] for choice in choices], ["ni", "ebsd", "both"])
         self.assertEqual(self.client.get("/").status_code, 200)
+
+    def test_welcome_images_and_favicon_are_locally_served(self):
+        paths = set()
+
+        class AssetParser(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                if tag in ("img", "link"):
+                    for name, value in attrs:
+                        if name in ("src", "href") and value and value.startswith("/assets/"):
+                            paths.add(value)
+
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        AssetParser().feed(response.text)
+        self.assertTrue(paths, "the browser welcome page must include local visual assets")
+        for path in paths:
+            with self.subTest(path=path):
+                asset = self.client.get(path)
+                self.assertEqual(asset.status_code, 200)
+                self.assertTrue(asset.headers["content-type"].startswith("image/"))
+                self.assertGreater(len(asset.content), 0)
+        self.assertEqual(self.client.get("/assets/%2e%2e/%2e%2e/webapp.py").status_code, 404)
 
     def test_nanoindentation_map(self):
         csv = b"depth,load,stiffness\n100,1,50000\n110,1,50000\n120,1,50000\n130,1,50000\n"
