@@ -1,5 +1,5 @@
 Local map-analysis web app
-=========================
+==========================
 
 The optional web app provides a browser interface and JSON REST API over the
 existing ``indy`` analysis functions. From the project directory, install and
@@ -15,7 +15,7 @@ memory and are not saved to disk. Each CSV is limited to 10 MiB and each map
 to 100,000 pixels.
 
 Opening the app from PowerShell
-------------------------------
+-------------------------------
 
 Keep the server terminal open. In a second PowerShell terminal, open the URL
 in your default browser with::
