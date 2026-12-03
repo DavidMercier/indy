@@ -5,13 +5,16 @@ indy documentation
 inspired by NIMS, PopIn, STABiX and TriDiMap. It is a partial implementation,
 not a complete port of the MATLAB toolboxes.
 
-The package has not yet been published to PyPI. Install from a source checkout
-or a downloaded wheel; see :doc:`installation` for user installation and
-maintainer publishing instructions. To install the Streamlit workbench from
-a checkout::
+Version 0.2.0 is available on
+`PyPI <https://pypi.org/project/indy-indentation/0.2.0/>`_.
+Install the Streamlit workbench without a source checkout::
 
-    python -m pip install ".[streamlit]"
+    python -m pip install "indy-indentation[streamlit]"
     indy-ui
+
+Open ``http://127.0.0.1:8501``. For the library alone, use
+``python -m pip install indy-indentation``. See :doc:`installation` for
+source and wheel installation and maintainer publishing instructions.
 
 .. toctree::
    :maxdepth: 2

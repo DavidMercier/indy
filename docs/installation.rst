@@ -5,9 +5,24 @@ Installation and publishing
 name. Python 3.10 or newer is required. Streamlit is the interactive web
 interface; it is optional for users who only need the scientific library.
 
-The project has not yet been published to PyPI. Building a wheel creates a
-downloadable package, but does not publish it or enable installation by name
-from PyPI.
+Version 0.2.0 is published on
+`PyPI <https://pypi.org/project/indy-indentation/0.2.0/>`_.
+
+Install from PyPI
+-----------------
+
+Install the workbench into your active Python environment::
+
+    python -m pip install "indy-indentation[streamlit]"
+    indy-ui
+
+For the library alone::
+
+    python -m pip install indy-indentation
+
+No source checkout is required. To install exactly this release, use
+``python -m pip install "indy-indentation[streamlit]==0.2.0"``.
+Open ``http://127.0.0.1:8501`` after launching the workbench.
 
 Install from source
 -------------------
@@ -89,31 +104,31 @@ archives. A GitHub Release is a download location, not a PyPI publication.
 Publish on PyPI
 ---------------
 
+Version 0.2.0 has already been published and must not be uploaded again.
+For a new release, first update ``project.version`` in ``pyproject.toml``,
+then test, rebuild and check the new archives as described above.
+The upload examples below use 0.2.1 as an example of a future release;
+replace the filenames with the version you built.
+
 Create a `PyPI account <https://pypi.org/account/register/>`_, verify your email,
 enable two-factor authentication and set up publishing credentials.
 An optional rehearsal uses a separate TestPyPI account::
 
-    python -m twine upload --repository testpypi dist\indy_indentation-0.2.0-py3-none-any.whl dist\indy_indentation-0.2.0.tar.gz
+    python -m twine upload --repository testpypi --username __token__ dist\indy_indentation-0.2.1-py3-none-any.whl dist\indy_indentation-0.2.1.tar.gz
 
 Once the release is validated, publish the same checked files to production::
 
-    python -m twine upload dist\indy_indentation-0.2.0-py3-none-any.whl dist\indy_indentation-0.2.0.tar.gz
+    python -m twine upload --username __token__ dist\indy_indentation-0.2.1-py3-none-any.whl dist\indy_indentation-0.2.1.tar.gz
 
-Supply the API token at Twine's hidden prompt; if a username is requested,
-use ``__token__``. Never put tokens in the repository, documentation or chat.
+Paste the API token only at Twine's hidden token/password prompt, then press
+Enter. No characters or dots appear while pasting; this is normal.
+Do not paste the token at the ordinary shell prompt.
+For future uploads, prefer a token scoped to the existing ``indy-indentation``
+project. Never put tokens in the repository, documentation or chat.
 For automated releases, prefer
 `PyPI Trusted Publishing <https://docs.pypi.org/trusted-publishers/>`_
 with GitHub Actions rather than storing a long-lived upload token.
 No upload is performed by building the package.
-
-After successful production publication, users can install by name::
-
-    python -m pip install "indy-indentation[streamlit]"
-    indy-ui
-
-For the library alone::
-
-    python -m pip install indy-indentation
 
 PyPI checks name availability when publishing. For each later release, update
 ``project.version`` in ``pyproject.toml``, rebuild and use the new filenames.

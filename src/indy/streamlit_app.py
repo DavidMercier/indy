@@ -26,7 +26,6 @@ _popin_workbook = st.cache_data(scope="session", max_entries=2)(load_popin_xls)
 _grid_workbook = st.cache_data(scope="session", max_entries=2)(load_tridimap_xls)
 _ebsd_pair = st.cache_data(scope="session", max_entries=2)(load_stabix_pair)
 _ASSETS = Path(__file__).with_name("assets")
-_POST = "https://www.linkedin.com/feed/update/urn:li:activity:7531369252814036992/"
 _PROFILE = "https://www.linkedin.com/in/david-mercier-02803824/"
 _DOCS = "https://indy-toolbox.readthedocs.io/en/latest/"
 
@@ -713,12 +712,11 @@ def _home_page() -> None:
                     st.page_link(page, label="Open workflow", icon=":material/arrow_forward:")
     st.subheader("From experiments to materials design", icon=":material/science:")
     st.image(str(_ASSETS / "toolboxes-illustration.jpg"), width="stretch",
-             alt="David Mercier's toolbox overview connects PopIn, NIMS, STABiX, TriDiMap and "
-                 "ScratchPlot to experimental evidence and materials design.")
-    st.caption("Illustration from David Mercier's LinkedIn post. It describes the wider toolbox "
-               "ecosystem, not complete feature parity or an automatically integrated pipeline. "
-               "ScratchPlot is not an indy workflow.")
-    st.link_button("Read the LinkedIn post", _POST, icon=":material/article:")
+             alt="Materials-design overview linking displacement bursts, indentation properties, "
+                 "slip transfer and property maps to experimental evidence.")
+    st.caption("indy brings together NIMS contact mechanics, PopIn displacement-burst analysis, "
+               "TriDiMap property maps and STABiX crystallographic geometry. The illustration "
+               "shows the wider toolbox ecosystem; ScratchPlot and 3D maps are not indy workflows.")
     resources, contact_column = st.columns(2, gap="large")
     with resources.container(border=True, height="stretch"):
         st.subheader("Explore and learn", icon=":material/menu_book:")

@@ -12,12 +12,18 @@ features, model options and validated workflows.
 Python 3.10 or newer is required. The distribution is named
 `indy-indentation`; import it as `indy`.
 
-From a downloaded or cloned source checkout:
+Install the Streamlit workbench from [PyPI](https://pypi.org/project/indy-indentation/):
 
 ```powershell
-python -m pip install .
+python -m pip install "indy-indentation[streamlit]"
+indy-ui
 ```
 
+For the Python library alone, use `python -m pip install indy-indentation`.
+Version [0.2.0](https://pypi.org/project/indy-indentation/0.2.0/) is published;
+no source checkout is required.
+
+From a downloaded or cloned source checkout, use `python -m pip install .`.
 For development only, use `python -m pip install -e .`.
 Run tests with `python -m unittest discover -s tests`.
 
@@ -26,8 +32,7 @@ For four runnable source-data examples and Jupyter notebooks, install
 [integration guide](https://indy-toolbox.readthedocs.io/en/latest/integration.html). It describes the common data
 flow, assumptions and links to the original toolbox documentation.
 
-For the Streamlit workbench, install `python -m pip install ".[streamlit]"`
-and run `indy-ui`. Open <http://127.0.0.1:8501>, start on **Welcome**, and use the left menu for
+After launching `indy-ui`, open <http://127.0.0.1:8501>, start on **Welcome**, and use the left menu for
 **NIMS curves**, **PopIn curves**, **TriDiMap grids**, or **STABiX RB/GF2 files**.
 See the [web app guide](https://indy-toolbox.readthedocs.io/en/latest/webapp.html) for formats,
 launch options, and scientific limitations.
@@ -39,14 +44,6 @@ From the folder containing a downloaded wheel:
 
 ```powershell
 python -m pip install ".\indy_indentation-0.2.0-py3-none-any.whl[streamlit]"
-indy-ui
-```
-
-The project has not yet been published to PyPI. After publication, the normal
-installation will be:
-
-```powershell
-python -m pip install "indy-indentation[streamlit]"
 indy-ui
 ```
 

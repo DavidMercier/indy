@@ -113,6 +113,8 @@ class StreamlitWorkflowTests(unittest.TestCase):
             ["nims", "popin", "tridimap", "stabix"],
         )
         self.assertTrue(all(link.proto.page_script_hash for link in app.get("page_link")))
+        self.assertFalse(any("/feed/update/" in link.url for link in app.link_button))
+        self.assertFalse(any("LinkedIn post" in caption.value for caption in app.caption))
 
     def test_upgrading_clears_old_result_shapes_with_a_notice(self):
         path = Path(__file__).resolve().parents[1] / "src" / "indy" / "streamlit_app.py"

@@ -1,7 +1,5 @@
 toolboxes-illustration.jpg
-Illustration published by David Mercier in the LinkedIn post supplied for
-this app's presentation:
-https://www.linkedin.com/feed/update/urn:li:activity:7531369252814036992/
+Illustration supplied by David Mercier for the indy welcome page.
 The illustration describes the wider toolbox ecosystem, not full indy feature
 parity. It is not experimental data or a generated result.
 Attribution does not grant additional rights to third-party artwork.

@@ -10,17 +10,18 @@ Choose an **Open workflow** link or use the left-hand navigation menu.
 The bundled light/dark theme works from an installed package as well as a
 checkout; appearance can be changed in Streamlit settings.
 
-The welcome illustration links to
-`David Mercier's LinkedIn post <https://www.linkedin.com/feed/update/urn:li:activity:7531369252814036992/>`_.
-It describes the wider scientific toolbox ecosystem; it is not a claim of
-complete feature parity or an automatically integrated pipeline. ScratchPlot
-is not an indy workflow.
+The supplied welcome illustration introduces the materials-design context
+for NIMS contact mechanics, PopIn displacement-burst analysis, TriDiMap
+property maps and STABiX crystallographic geometry. It also shows the wider
+toolbox ecosystem; ScratchPlot and 3D maps are not indy workflows.
 
-See :doc:`installation` for downloaded wheels and publishing on PyPI.
-From a source checkout, install it in your active Python environment::
+Install the published workbench from PyPI in your active Python environment::
 
-    python -m pip install ".[streamlit]"
+    python -m pip install "indy-indentation[streamlit]"
     indy-ui
+
+See :doc:`installation` for downloaded wheels and source installation.
+From a source checkout, use ``python -m pip install ".[streamlit]"`` instead.
 
 After installation, ``indy-ui`` works from any directory; a checkout is not
 required. Use an editable install (``-e``) only when developing the source.

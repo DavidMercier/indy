@@ -12,7 +12,7 @@ Try them without downloading another repository
 
 Install the workbench and launch it::
 
-    python -m pip install -e ".[streamlit]"
+    python -m pip install "indy-indentation[streamlit]"
     indy-ui
 
 On any workflow page, select **Use bundled synthetic reference data** and
