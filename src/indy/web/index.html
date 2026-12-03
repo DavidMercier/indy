@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>indy map analysis</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17212b; background: #f3f6f8; }
+    body { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: .25rem; }
+    p { line-height: 1.5; }
+    form, .result { background: white; border: 1px solid #d5dee5; border-radius: .6rem; padding: 1.25rem; margin: 1rem 0; }
+    fieldset { border: 1px solid #d5dee5; border-radius: .4rem; margin: 1rem 0; padding: 1rem; }
+    legend { font-weight: 650; padding: 0 .4rem; }
+    label { display: inline-flex; flex-direction: column; gap: .25rem; margin: .45rem .8rem .45rem 0; }
+    label.inline { display: inline-flex; flex-direction: row; align-items: center; }
+    input, select, button { font: inherit; padding: .45rem; }
+    input[type="number"] { width: 9rem; }
+    input[type="file"] { max-width: 100%; }
+    button { border: 0; border-radius: .35rem; background: #145da0; color: white; padding: .65rem 1rem; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .hint { color: #4b5c69; font-size: .92rem; }
+    .hidden { display: none; }
+    .maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .map { min-width: 0; }
+    .map img { width: 100%; height: auto; }
+    .error { color: #a11; white-space: pre-wrap; }
+    @media (max-width: 600px) { body { margin-top: 1rem; } }
+  </style>
+</head>
+<body>
+  <h1>indy map analysis</h1>
+  <p>Upload numeric CSV exports to calculate and plot Nanoindentation or cubic EBSD maps.</p>
+  <p class="hint">Maps are rasterized in row order. “Serpentine” reverses alternate rows. Both datasets are analyzed separately; this app does not register them spatially.</p>
+
+  <form id="analysis-form">
+    <fieldset>
+      <legend>Choose analysis</legend>
+      <label for="dataset-type">Dataset</label>
+      <select id="dataset-type" name="dataset_type">
+        <option value="ni">Nanoindentation (NI)</option>
+        <option value="ebsd">EBSD</option>
+        <option value="both">Both (independent results)</option>
+      </select>
+      <label>Map rows <input name="rows" type="number" min="1" value="25" required></label>
+      <label>Map columns <input name="columns" type="number" min="1" value="25" required></label>
+      <label class="inline"><input name="serpentine" type="checkbox"> Acquisition is serpentine</label>
+    </fieldset>
+
+    <fieldset id="ni-settings">
+      <legend>Nanoindentation CSV</legend>
+      <p class="hint">One indentation per row, in acquisition order. Defaults expect depth (nm), load (mN), and stiffness (N/m).</p>
+      <label>CSV file <input name="ni_file" type="file" accept=".csv,text/csv"></label>
+      <label>Depth column <input name="ni_depth_column" type="number" min="0" value="0"></label>
+      <label>Load column <input name="ni_load_column" type="number" min="0" value="1"></label>
+      <label>Stiffness column <input name="ni_stiffness_column" type="number" min="0" value="2"></label>
+      <label>Header rows to skip <input name="ni_skip_rows" type="number" min="0" value="1"></label>
+      <label>Depth scale to metres <input name="depth_scale" type="number" min="0" step="any" value="1e-9"></label>
+      <label>Load scale to newtons <input name="load_scale" type="number" min="0" step="any" value="1e-3"></label>
+      <label>Stiffness scale to N/m <input name="stiffness_scale" type="number" min="0" step="any" value="1"></label>
+      <label>Oliver-Pharr epsilon <input name="epsilon" type="number" min="0" step="any" value="0.75"></label>
+      <label>Ideal area coefficient <input name="area_coefficient" type="number" min="0" step="any" value="24.5"></label>
+      <p class="hint">The default area function is an ideal Berkovich approximation, not an instrument calibration.</p>
+      <label class="inline"><input name="include_kamm" type="checkbox"> Calculate and plot KAMM</label>
+      <label>Cluster count (0 disables) <input name="phases" type="number" min="0" value="0"></label>
+    </fieldset>
+
+    <fieldset id="ebsd-settings" class="hidden">
+      <legend>EBSD CSV</legend>
+      <p class="hint">One orientation per pixel, in acquisition order, with Bunge ZXZ Euler angles in degrees. Only cubic FCC and BCC maximum-Schmid-factor maps are supported.</p>
+      <label>CSV file <input name="ebsd_file" type="file" accept=".csv,text/csv"></label>
+      <label>phi1 column <input name="ebsd_phi1_column" type="number" min="0" value="0"></label>
+      <label>Phi column <input name="ebsd_phi_column" type="number" min="0" value="1"></label>
+      <label>phi2 column <input name="ebsd_phi2_column" type="number" min="0" value="2"></label>
+      <label>Header rows to skip <input name="ebsd_skip_rows" type="number" min="0" value="1"></label>
+      <label>Crystal structure
+        <select name="structure"><option value="fcc">FCC</option><option value="bcc">BCC</option></select>
+      </label>
+      <label>Loading direction X <input name="load_x" type="number" step="any" value="1"></label>
+      <label>Y <input name="load_y" type="number" step="any" value="0"></label>
+      <label>Z <input name="load_z" type="number" step="any" value="0"></label>
+    </fieldset>
+
+    <button id="submit" type="submit">Run analysis</button>
+    <span id="status" role="status" aria-live="polite"></span>
+  </form>
+
+  <section id="results" aria-live="polite"></section>
+  <script>
+    const form = document.querySelector("#analysis-form");
+    const selection = document.querySelector("#dataset-type");
+    const niSettings = document.querySelector("#ni-settings");
+    const ebsdSettings = document.querySelector("#ebsd-settings");
+    const niFile = form.elements.namedItem("ni_file");
+    const ebsdFile = form.elements.namedItem("ebsd_file");
+    const results = document.querySelector("#results");
+    const status = document.querySelector("#status");
+
+    function updateSections() {
+      const value = selection.value;
+      niSettings.classList.toggle("hidden", value === "ebsd");
+      ebsdSettings.classList.toggle("hidden", value === "ni");
+      niFile.required = value !== "ebsd";
+      ebsdFile.required = value !== "ni";
+    }
+    selection.addEventListener("change", updateSections);
+    updateSections();
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      results.replaceChildren();
+      status.textContent = " Running…";
+      const button = document.querySelector("#submit");
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/analyze", { method: "POST", body: new FormData(form) });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail));
+        }
+        for (const result of payload.results) {
+          const section = document.createElement("article");
+          section.className = "result";
+          const heading = document.createElement("h2");
+          heading.textContent = result.dataset;
+          section.append(heading);
+          const summary = document.createElement("p");
+          if (result.dataset === "Nanoindentation") {
+            summary.textContent = `${result.valid_measurements}/${result.total_measurements} valid measurements; median hardness ${result.median_hardness_gpa.toPrecision(4)} GPa; median indentation modulus ${result.median_indentation_modulus_gpa.toPrecision(4)} GPa.`;
+          } else {
+            summary.textContent = `${result.structure.toUpperCase()}; loading direction [${result.loading_direction.map((v) => v.toPrecision(3)).join(", ")}].`;
+          }
+          section.append(summary);
+          if (result.phase_fractions) {
+            const fractions = document.createElement("p");
+            fractions.textContent = `Cluster fractions: ${result.phase_fractions.map((v) => v.toPrecision(3)).join(", ")}`;
+            section.append(fractions);
+          }
+          const mapGrid = document.createElement("div");
+          mapGrid.className = "maps";
+          for (const map of result.maps) {
+            const figure = document.createElement("figure");
+            figure.className = "map";
+            const caption = document.createElement("figcaption");
+            caption.textContent = `${map.name} (${map.units})`;
+            const image = document.createElement("img");
+            image.src = map.plot;
+            image.alt = `${map.name} map, ${map.units}`;
+            figure.append(caption, image);
+            mapGrid.append(figure);
+          }
+          section.append(mapGrid);
+          results.append(section);
+        }
+        status.textContent = " Complete.";
+      } catch (error) {
+        const message = document.createElement("p");
+        message.className = "error";
+        message.textContent = `Analysis failed: ${error.message}`;
+        results.append(message);
+        status.textContent = "";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

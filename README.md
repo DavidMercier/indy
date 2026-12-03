@@ -24,8 +24,10 @@ For four runnable source-data examples and Jupyter notebooks, install
 [integration guide](docs/integration.rst). It describes the common data
 flow, assumptions and links to the original toolbox documentation.
 
-The [PNG icon](docs/assets/indy-icon.png) and
-[multi-size ICO icon](docs/assets/indy-icon.ico) are available for reuse.
+To run the local map-analysis web app, install `python -m pip install -e ".[web]"`
+and start `python -m indy.webapp`. Open <http://127.0.0.1:8000>. The app accepts
+numeric CSV exports for Nanoindentation and cubic EBSD analysis; see the
+[web app guide](docs/webapp.rst) for input formats and limitations.
 
 To build the documentation locally, install `docs/requirements.txt` and run
 `python -m sphinx -b html docs docs/_build/html`.
