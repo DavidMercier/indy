@@ -5,9 +5,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import xlrd
 
 from indy import IndentationCurve, contact, maps, popin, slip
+from indy.workflow_io import load_popin_xls, load_stabix_pair, load_tridimap_xls
 
 
 DEFAULT_DATA_ROOT = Path(__file__).resolve().parents[2]
@@ -41,23 +41,7 @@ def nims(data_root: Path = DEFAULT_DATA_ROOT):
 def popin_example(data_root: Path = DEFAULT_DATA_ROOT):
     """Detect exploratory displacement jumps in the PopIn MTS workbook."""
     path = data_root / "PopIn" / "indentation_data" / "mts-XP_Indcon5um_Al2O3-40nm.xls"
-    book = xlrd.open_workbook(str(path), on_demand=True)
-    curves = []
-    try:
-        for name in book.sheet_names():
-            sheet = book.sheet_by_name(name)
-            if (sheet.ncols < 3 or sheet.row_values(0)[1:3] !=
-                    ["Displacement Into Surface", "Load On Sample"]
-                    or sheet.row_values(1)[1:3] != ["nm", "mN"]):
-                raise ValueError(f"{name}: expected displacement/load columns in nm/mN")
-            stops = [i for i in range(2, sheet.nrows) if sheet.cell_value(i, 0) == "Hold Segment Type"]
-            if len(stops) != 1:
-                raise ValueError(f"{name}: expected exactly one hold marker")
-            values = np.asarray([[sheet.cell_value(i, 1), sheet.cell_value(i, 2)]
-                                 for i in range(2, stops[0] + 1)], dtype=float)
-            curves.append((name, IndentationCurve(values[:, 0] * 1e-9, values[:, 1] * 1e-3)))
-    finally:
-        book.release_resources()
+    curves = load_popin_xls(path.read_bytes())
     threshold = 5e-9
     detected = [(name, curve, popin.detect_jumps(curve, threshold)) for name, curve in curves]
     with_events = [(name, curve, events) for name, curve, events in detected if events]
@@ -92,10 +76,10 @@ def popin_example(data_root: Path = DEFAULT_DATA_ROOT):
 def stabix(data_root: Path = DEFAULT_DATA_ROOT):
     """Calculate basal-slip compatibility for a measured alpha-alpha boundary."""
     root = data_root / "stabix" / "gui_ebsd_map" / "ebsd_dataExamples"
-    grains = np.loadtxt(root / "MPIE_Ti_alloy_GF2_RDdownTDright.txt", comments="#", ndmin=2)
-    boundaries = np.loadtxt(root / "MPIE_Ti_alloy_RB_RDdownTDright.txt", comments="#", ndmin=2)
-    if grains.shape[1] != 12 or boundaries.shape[1] != 14:
-        raise ValueError("expected GF2 grain and RB boundary columns")
+    grains, boundaries = load_stabix_pair(
+        (root / "MPIE_Ti_alloy_GF2_RDdownTDright.txt").read_bytes(),
+        (root / "MPIE_Ti_alloy_RB_RDdownTDright.txt").read_bytes(),
+    )
     by_id = {int(row[0]): row for row in grains}
     selected = next((row for row in boundaries
                      if int(row[12]) in by_id and int(row[13]) in by_id
@@ -130,23 +114,10 @@ def stabix(data_root: Path = DEFAULT_DATA_ROOT):
 def tridimap(data_root: Path = DEFAULT_DATA_ROOT):
     """Calculate raw KAMM and H/E/KAMM clusters from the MTS summary."""
     path = data_root / "TriDiMap" / "data_indentation" / "MTS_example1_25x25_flower.xls"
-    book = xlrd.open_workbook(str(path), on_demand=True)
-    try:
-        sheet = book.sheet_by_name("Results")
-        header = sheet.row_values(0)
-        ec, hc, tc = [header.index(name) for name in
-                      ("Modulus At Max Load", "Hardness At Max Load", "Test")]
-        if sheet.cell_value(1, ec) != "GPa" or sheet.cell_value(1, hc) != "GPa":
-            raise ValueError("expected modulus and hardness units in GPa")
-        rows = [sheet.row_values(i) for i in range(2, sheet.nrows)
-                if str(sheet.cell_value(i, tc)).strip() not in ("Mean", "Std. Dev.", "% COV")]
-        ids = np.asarray([float(row[tc]) for row in rows])
-        if not np.array_equal(ids, np.arange(1, 626)):
-            raise ValueError("expected 625 ordered, unique test identifiers")
-        e = np.asarray([row[ec] for row in rows], dtype=float) * 1e9
-        h = np.asarray([row[hc] for row in rows], dtype=float) * 1e9
-    finally:
-        book.release_resources()
+    data = load_tridimap_xls(path.read_bytes())
+    if len(data) != 625:
+        raise ValueError("expected 625 ordered, unique test identifiers")
+    h, e = data.T
     h_map = maps.rasterize_scan(h, 25, 25, serpentine=True)
     e_map = maps.rasterize_scan(e, 25, 25, serpentine=True)
     kamm = maps.kamm_descriptors(h_map, e_map).kamm

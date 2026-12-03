@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import least_squares
+from scipy.signal import find_peaks
 from scipy.stats import weibull_min
 
 from ._validation import finite_array, poisson_ratio, positive_scalar
@@ -45,6 +46,42 @@ def empirical_cdf(values: ArrayLike) -> tuple[NDArray[np.float64], NDArray[np.fl
         raise ValueError("values must be a nonempty 1D array")
     x, counts = np.unique(x, return_counts=True)
     return x, np.cumsum(counts) / counts.sum()
+
+
+def detect_peaks(
+    curve: IndentationCurve, prominence: float, *, criterion: str = "depth_curvature",
+) -> list[PopInEvent]:
+    """Find interior positive peaks with a specified prominence.
+
+    Criteria are first depth difference, second depth difference (both m),
+    or dh/dP compliance (m/N). These are sample differences, not time
+    derivatives. Compliance requires strictly increasing load. Endpoints
+    cannot be confirmed peaks. Event indices span the difference stencil,
+    not a fitted physical burst duration. This is not MATLAB detector parity.
+    """
+    prominence = positive_scalar(prominence, "prominence")
+    if len(curve.depth) < 4:
+        raise ValueError("peak detection requires at least four samples")
+    if criterion == "depth_increment":
+        signal, width = np.diff(curve.depth), 1
+    elif criterion == "depth_curvature":
+        signal, width = np.diff(curve.depth, n=2), 2
+    elif criterion == "compliance":
+        increments = np.diff(curve.load)
+        if np.any(increments <= 0):
+            raise ValueError("compliance detection requires strictly increasing load")
+        signal, width = np.diff(curve.depth) / increments, 1
+    else:
+        raise ValueError("criterion must be 'depth_increment', 'depth_curvature' or 'compliance'")
+    if not np.all(np.isfinite(signal)):
+        raise ValueError("detection criterion is nonfinite; check units and increments")
+    indices, _ = find_peaks(signal, prominence=prominence, height=0)
+    return [
+        PopInEvent(int(index), int(index + width),
+                   float(curve.depth[index + width] - curve.depth[index]),
+                   float(curve.load[index + width]), float(curve.depth[index + width]))
+        for index in indices if signal[index] > 0
+    ]
 
 
 @dataclass(frozen=True)

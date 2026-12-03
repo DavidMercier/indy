@@ -1,9 +1,116 @@
-Local map-analysis web app
-==========================
+Interactive web apps
+====================
 
-The optional web app provides a browser interface and JSON REST API over the
-existing ``indy`` analysis functions. From the project directory, install and
-start it with::
+Streamlit workbench
+-------------------
+
+The Streamlit app organizes the four workflows in a left-hand navigation menu.
+Install it in your active Python environment and launch it from the project
+directory::
+
+    python -m pip install -e ".[streamlit]"
+    indy-ui
+
+Open ``http://127.0.0.1:8501``. In PowerShell, use a second terminal to open your
+browser::
+
+    Start-Process "http://127.0.0.1:8501"
+
+The launcher binds to localhost. If port 8501 is occupied, choose another::
+
+    indy-ui --server.port=8502
+
+Then open ``http://127.0.0.1:8502`` instead. If the launcher is not on your
+PATH, activate the environment where you installed the extra, or run the
+script directly from the checkout::
+
+    python -m streamlit run src\indy\streamlit_app.py --server.address=127.0.0.1
+
+Keep the server terminal open; Ctrl+C stops it. The Streamlit app does not
+require the REST server to be running.
+
+Workflows in the left menu
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Every page offers **Use bundled synthetic reference data**. This loads small,
+documented examples without an upload or sibling repository. See
+:doc:`reference_datasets` for units and known results. These are demonstrations,
+not measured validation data. The :doc:`notebook_coverage` review explains
+which upstream workflows are supported and which are not.
+
+* **NIMS curves:** upload one or more numeric CSV or text curves containing
+  depth, load, and measured stiffness. The NIMS MTS text preset uses
+  whitespace-separated columns 0, 2, and 4, with no skipped header rows,
+  depth in nm, load in mN, and stiffness in N/m. The CSV preset defaults to
+  columns 0, 1, and 2, skipping one header row. Delimiter, columns, and units
+  are configurable. Choose ideal-tip Oliver-Pharr or Loubet contact depth;
+  inspect the load-depth curve and hardness/combined-modulus-versus-depth
+  results. Nonpositive contact points are excluded and their count reported.
+  Optionally enable **Fit multilayer top-film modulus**. Supply nominal film
+  thicknesses from surface to substrate, fixed lower-film/substrate
+  plane-strain moduli, and indenter properties. The fit removes indenter
+  compliance and estimates only the top-film plane-strain modulus; it does not
+  apply CSM or depth-dependent thickness corrections or estimate uncertainty.
+* **PopIn curves:** upload one or more legacy MTS ``.xls`` workbooks (sheets
+  with displacement/load in nm/mN and a ``Hold Segment Type`` marker), or
+  numeric text curves with configurable columns and units. Text curves must
+  already be limited to the intended loading segment. Select the displacement
+  increment threshold or a peak detector on first/second depth differences
+  with an explicit prominence in nm. Optionally crop a depth interval
+  (inclusive minimum, exclusive maximum), select an event number, and choose
+  load or depth for Weibull/CDF statistics. Candidate indices refer to the
+  displayed cropped curve; peak stencils are not physical burst durations.
+  Missing requested events and nonpositive critical values are counted
+  explicitly, without censoring correction.
+* **TriDiMap grid:** upload a legacy MTS ``.xls`` Results sheet with Test,
+  Hardness At Max Load, and Modulus At Max Load columns in GPa, or numeric
+  H/E text data. Set rows, columns, and serpentine acquisition order. Plot
+  hardness and modulus maps, optional KAMM, and optional statistical clusters.
+  Choose K-means or full-covariance Gaussian mixtures. Mixtures accept H, E,
+  H/E or H/E/KAMM, with posterior-confidence rejection and AIC/BIC. Weights
+  are not assigned area fractions; labels are not identified phases.
+  Optional refinement/smoothing is **display-only**, preserves missing
+  footprints unless filling is explicitly enabled, and leaves raw measurements
+  unchanged for fits and statistics. Processed coordinates remain original
+  grid indices; sigma uses refined pixels. Output is capped at 100,000 pixels.
+* **STABiX EBSD:** upload **both** a 12-column GF2 grain file and the matching
+  14-column RB boundary file, then click Load EBSD files. Comment headers
+  beginning with ``#`` are supported. Grain IDs must be unique positive
+  integers, and every RB grain reference must exist in GF2. Assign FCC, BCC,
+  or HCP basal, prismatic or first-order pyramidal c+a systems to each phase
+  you want analyzed. Set the material's c/a for each HCP phase, enter a
+  sample-frame loading direction, and run the analysis. The app plots the
+  measured boundary traces colored by maximum m-prime, individual grain
+  Schmid factors, and the slip-pair m-prime matrix of a selected RB segment.
+  Unassigned phases remain gray. GF2 Bunge Euler angles are in degrees;
+  RB Euler angles are in radians but are not used in place of GF2 averages.
+  Selected same-phase pairs additionally show cubic/hexagonal
+  symmetry-reduced disorientation. Loading a new pair clears prior phase
+  assignments so unrelated phase IDs are not reused silently.
+
+Text uploads are limited to 10 MiB each and legacy workbooks to 100 MiB each;
+text tables and grids are limited to 100,000 records.
+Uploaded data and submitted results are kept in the user's
+server session, not written to project files. Each page retains its last
+submitted results while the session is active; submit again after changing
+inputs to update them.
+
+These are partial scientific workflows, not the original MATLAB GUIs.
+The NIMS area model is ideal, not an instrument calibration; PopIn candidates
+are not confirmed events; the three HCP family choices do not cover every
+HCP family or infer CRSS/activity.
+Orientations, coordinate frames, scan order, and units require verification.
+Grid coordinates are indices, and a 2D boundary trace does not establish a
+full grain-boundary plane. Separate experiments are not spatially registered
+or correlated by this app.
+
+Separate REST service
+---------------------
+
+The existing FastAPI browser interface and JSON REST API remain available.
+The notebook-derived options above are exposed through the Python API and
+Streamlit; they do not add or change REST request fields.
+Install and start them separately with::
 
     python -m pip install -e ".[web]"
     python -m indy.webapp

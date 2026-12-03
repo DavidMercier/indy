@@ -1,0 +1,116 @@
+{
+  "dataset_role": "synthetic demonstration, not experimental validation",
+  "license": "GPL-2.0-only (same as indy)",
+  "provenance": "Generated in indy; no upstream measurements or source code redistributed.",
+  "generator": "examples/generate_reference_datasets.py",
+  "files": {
+    "nims_curve.txt": {
+      "sha256": "67b053edf0153de3eaa59823f834916f39e969caf163fc9df77fd1e3badef439"
+    },
+    "popin_curve_1.csv": {
+      "sha256": "f62dc27d7b2b05dc07821370c287cdcc1d80203999f7fe3ae5f8c56cf5608886"
+    },
+    "popin_curve_2.csv": {
+      "sha256": "2d8145d3b716b51bfaa2568f90f37f99af26728332a5508537c06db840f1a563"
+    },
+    "popin_curve_3.csv": {
+      "sha256": "7aa4df00505a6198f5b1f6bba793e8a2ba64f53e9774b10178d82c97de447dd2"
+    },
+    "tridimap_grid.csv": {
+      "sha256": "c33288ee946f123066b26c0f48ba5f4f77d94a49533c50a1f8bd9a0bc977f125"
+    },
+    "stabix_GF2.txt": {
+      "sha256": "8ae505c12e28cdd3a1cf1899064946d3ae282ce9e7547cd63ac3d67ea2507820"
+    },
+    "stabix_RB.txt": {
+      "sha256": "7d199e60d9079b44d0dbfbde57524ddfd64693fc361d20f4e240f366413b68e0"
+    }
+  },
+  "nims": {
+    "columns": [
+      "depth_nm",
+      "depth_sd_nm",
+      "load_mN",
+      "load_sd_mN",
+      "stiffness_N_per_m",
+      "stiffness_sd"
+    ],
+    "samples": 12,
+    "hardness_GPa": 3.0,
+    "area_coefficient": 24.5,
+    "epsilon": 0.75,
+    "beta": 1.0,
+    "film_thicknesses_nm_surface_first": [
+      500,
+      500,
+      500
+    ],
+    "film_reduced_moduli_GPa_surface_first": [
+      80,
+      120,
+      70
+    ],
+    "substrate_reduced_modulus_GPa": 180,
+    "indenter_young_modulus_GPa": 1140,
+    "indenter_poisson": 0.07,
+    "note": "Forward-model round trip, not independent validation of multilayer theory."
+  },
+  "popin": {
+    "columns": [
+      "depth_nm",
+      "load_mN"
+    ],
+    "curves": 3,
+    "minimum_increment_nm": 5,
+    "events_per_curve": 2,
+    "event_endpoint_indices": [
+      3,
+      7
+    ],
+    "first_event_loads_mN": [
+      0.15,
+      0.24,
+      0.33
+    ],
+    "second_event_loads_mN": [
+      0.35,
+      0.56,
+      0.77
+    ]
+  },
+  "tridimap": {
+    "columns": [
+      "hardness_GPa",
+      "modulus_GPa",
+      "synthetic_population"
+    ],
+    "shape": [
+      6,
+      6
+    ],
+    "serpentine": false,
+    "valid_pairs": 35,
+    "population_counts": [
+      17,
+      18
+    ],
+    "missing_row_column": [
+      2,
+      2
+    ],
+    "note": "Population column is ground truth for this synthetic example only, not a feature."
+  },
+  "stabix": {
+    "grains": 3,
+    "boundary_segments": 3,
+    "gf2_euler_unit": "degree",
+    "rb_euler_unit": "radian",
+    "coordinate_unit": "um",
+    "phase_choices": {
+      "1": "HCP basal or prismatic; c/a=1.633",
+      "2": "BCC"
+    },
+    "hexagonal_disorientation_grains_1_2_deg": 0.0,
+    "note": "No 3D boundary normals, physical grain reconstruction or registration supplied."
+  }
+}

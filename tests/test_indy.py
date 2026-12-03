@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,21 @@ from indy import IndentationCurve, contact, maps, popin, slip
 
 
 class ContactTests(unittest.TestCase):
+    def test_multilayer_limits_and_top_film_recovery(self):
+        radius = np.geomspace(1e-10, 1e-2, 30)
+        assert_allclose(contact.multilayer_modulus(radius, [2e-7, 3e-7], [100e9, 100e9], 100e9), 100e9)
+        expected = contact.multilayer_modulus(radius, [2e-7, 3e-7], [80e9, 120e9], 180e9)
+        assert_allclose(expected[[0, -1]] / 1e9, [80, 180], rtol=0.002)
+        fitted = contact.fit_multilayer_top_modulus(radius, expected, [2e-7, 3e-7], [120e9], 180e9)
+        assert_allclose(fitted.top_reduced_modulus, 80e9, rtol=1e-6)
+        assert_allclose(fitted.predicted, expected, rtol=1e-7)
+        with self.assertRaises(ValueError):
+            contact.multilayer_modulus(radius, [0], [100e9], 180e9)
+        with self.assertRaises(ValueError):
+            contact.fit_multilayer_top_modulus(radius, expected, [2e-7], [120e9], 180e9)
+        with self.assertRaises(ValueError):
+            contact.sample_reduced_modulus(2e12, 1e12, 0.07)
+
     def test_reduced_modulus_round_trip(self):
         er = contact.reduced_modulus(100e9, 0.3, 1140e9, 0.07)
         assert_allclose(contact.sample_modulus(er, 0.3, 1140e9, 0.07), 100e9)
@@ -66,6 +82,21 @@ class ContactTests(unittest.TestCase):
 
 
 class CurveTests(unittest.TestCase):
+    def test_peak_criteria_and_sample_stencils(self):
+        curve = IndentationCurve(np.array([0, 1, 2, 12, 13, 14, 24, 25, 26]) * 1e-9,
+                                 np.arange(9) * 1e-3)
+        for criterion, prominence, starts in (
+            ("depth_increment", 5e-9, [2, 5]), ("depth_curvature", 5e-9, [1, 4]),
+            ("compliance", 5e-6, [2, 5]),
+        ):
+            events = popin.detect_peaks(curve, prominence, criterion=criterion)
+            self.assertEqual([event.end_index for event in events], [3, 6])
+            self.assertEqual([event.start_index for event in events], starts)
+            assert_allclose([event.load for event in events], [3e-3, 6e-3])
+        self.assertEqual(popin.detect_peaks(curve, 100e-9), [])
+        with self.assertRaisesRegex(ValueError, "strictly increasing"):
+            popin.detect_peaks(IndentationCurve(curve.depth, np.ones(9)), 1, criterion="compliance")
+
     def test_csv_units_and_immutable_data(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "curve.csv"
@@ -115,6 +146,27 @@ class CurveTests(unittest.TestCase):
 
 
 class SlipTests(unittest.TestCase):
+    def test_hcp_families_symmetry_and_lattice_ratio(self):
+        for family, count in (("basal", 3), ("prismatic", 3), ("pyramidal_ca", 12)):
+            systems = slip.hexagonal_slip_systems(family, c_over_a=1.587)
+            self.assertEqual(systems.normals.shape, (count, 3))
+            assert_allclose(np.sum(systems.normals * systems.directions, axis=1), 0, atol=1e-10)
+            other = systems.rotated(slip.bunge_rotation([60, 0, 0]))
+            assert_allclose(slip.mprime(systems, other).max(axis=1), 1, atol=1e-10)
+        first = slip.hexagonal_slip_systems("pyramidal_ca", c_over_a=1.5)
+        second = slip.hexagonal_slip_systems("pyramidal_ca", c_over_a=1.8)
+        self.assertFalse(np.allclose(first.directions, second.directions))
+        assert_allclose(slip.misorientation_angle([0, 0, 0], [60, 0, 0], symmetry="hexagonal"), 0, atol=1e-12)
+        assert_allclose(slip.misorientation_angle([0, 0, 0], [90, 0, 0], symmetry="cubic"), 0, atol=1e-12)
+        assert_allclose(slip.misorientation_angle([0, 0, 0], [90, 0, 0]), 90)
+
+    def test_boundary_plane_intersection_factor_requires_defined_trace(self):
+        systems = slip.SlipSystems([[0, 0, 1]], [[1, 0, 0]])
+        rotated = systems.rotated(slip.bunge_rotation([60, 0, 0]))
+        assert_allclose(slip.boundary_trace_factor(systems, rotated, [1, 1, 0]), [[0.5]])
+        with self.assertRaisesRegex(ValueError, "undefined"):
+            slip.boundary_trace_factor(systems, systems, [0, 0, 1])
+
     def test_mprime_rotation_and_schmid(self):
         systems = slip.SlipSystems([[0, 0, 1]], [[1, 0, 0]])
         rot = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
@@ -146,6 +198,38 @@ class SlipTests(unittest.TestCase):
 
 
 class MapTests(unittest.TestCase):
+    @unittest.skipUnless(find_spec("sklearn"), "install the analysis extra")
+    def test_gaussian_posteriors_missing_uncertain_and_physical_units(self):
+        h = np.array([[1.9, 2, 2.1, np.nan], [5.9, 6, 6.1, -1]]) * 1e9
+        e = np.where(h < 3e9, 100e9, 200e9)
+        fitted = maps.gaussian_mixture_phases(h, e, 2, feature_set="h", seed=42)
+        assert_array_equal(fitted.labels, [[1, 1, 1, 0], [2, 2, 2, 0]])
+        assert_allclose(fitted.centers[:, 0], [2e9, 6e9])
+        assert_allclose(fitted.weights, [0.5, 0.5])
+        assert_allclose(fitted.posterior[:, :3].sum(axis=-1), 1)
+        self.assertTrue(np.isnan(fitted.posterior[:, 3]).all())
+        self.assertTrue(np.isfinite([fitted.aic, fitted.bic]).all())
+        overlap = np.linspace(1, 10, 100).reshape(10, 10)
+        uncertain = maps.gaussian_mixture_phases(overlap, overlap * 2, 2, feature_set="h",
+                                                 minimum_posterior=0.99, seed=42)
+        self.assertTrue(np.any(uncertain.labels == 0))
+        self.assertLess(uncertain.fractions.sum(), 1)
+        self.assertTrue(np.isfinite(uncertain.posterior).all())
+
+    def test_processing_preserves_raw_samples_and_missing_footprints(self):
+        original = np.array([[1, 2, 3], [4, np.nan, 6], [7, 8, 9.0]])
+        before = original.copy()
+        processed = maps.process_map(original, refinement=2, sigma=0.5)
+        assert_allclose(original, before)
+        self.assertEqual(processed.smoothed.shape, (5, 5))
+        assert_allclose(processed.interpolated[::2, ::2], original)
+        assert_allclose(processed.x[::2], [0, 1, 2])
+        self.assertTrue(np.isnan(processed.smoothed[2, 2]))
+        filled = maps.process_map(original, refinement=2, sigma=0.5, fill_missing=True)
+        self.assertTrue(np.isfinite(filled.smoothed[2, 2]))
+        with self.assertRaises(ValueError):
+            maps.process_map(original, refinement=1000)
+
     def test_serpentine_raster(self):
         assert_array_equal(maps.rasterize_scan(range(6), 2, 3, serpentine=True),
                            [[0, 1, 2], [5, 4, 3]])

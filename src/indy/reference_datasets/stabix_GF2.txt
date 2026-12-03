@@ -1,0 +1,4 @@
+# SYNTHETIC GF2: ID Euler_deg[3] XY_um[2] area CI edge phase edge diameter
+1 0 0 0 0 0 100 1 0 1 0 5
+2 60 0 0 1 0 100 1 0 1 0 5
+3 25 40 15 0.5 1 100 1 0 2 0 5

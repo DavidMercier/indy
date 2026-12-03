@@ -16,3 +16,5 @@ with::
 
    integration
    webapp
+   reference_datasets
+   notebook_coverage

@@ -24,10 +24,33 @@ For four runnable source-data examples and Jupyter notebooks, install
 [integration guide](docs/integration.rst). It describes the common data
 flow, assumptions and links to the original toolbox documentation.
 
-To run the local map-analysis web app, install `python -m pip install -e ".[web]"`
-and start `python -m indy.webapp`. Open <http://127.0.0.1:8000>. The app accepts
-numeric CSV exports for Nanoindentation and cubic EBSD analysis; see the
-[web app guide](docs/webapp.rst) for input formats and limitations.
+For the Streamlit workbench, install `python -m pip install -e ".[streamlit]"`
+and run `indy-ui`. Open <http://127.0.0.1:8501> and use the left menu for
+**NIMS curves**, **PopIn curves**, **TriDiMap grids**, or **STABiX RB/GF2 files**.
+The separate REST API remains available with the `web` extra and
+`python -m indy.webapp`. See the [web app guide](docs/webapp.rst) for formats,
+launch options, and scientific limitations.
+
+## Reference datasets and notebook coverage
+
+Every installation includes a compact [reference datasets folder](src/indy/reference_datasets)
+with synthetic NIMS curves, three PopIn curves, a two-population indentation grid,
+and matching STABiX GF2/RB files. Select **Use bundled synthetic reference data**
+on any Streamlit page; no sibling toolbox checkout is needed.
+
+The [dataset guide](docs/reference_datasets.rst) documents units, provenance,
+hashes and expected results. Run all four self-contained examples with:
+
+```powershell
+python -m pip install -e ".[analysis]"
+python examples\reference_workflows.py all
+```
+
+For Jupyter, install `.[examples,analysis]` and open the
+[reference notebook](notebooks/reference_datasets.ipynb).
+The [notebook coverage review](docs/notebook_coverage.rst) maps all 13 reviewed
+upstream notebooks to supported features and explicit gaps. Synthetic results
+demonstrate software behavior, not experimental validation.
 
 To build the documentation locally, install `docs/requirements.txt` and run
 `python -m sphinx -b html docs docs/_build/html`.
@@ -93,10 +116,10 @@ No missing physical quantities are inferred.
 
 | Area | Implemented | Not yet implemented |
 |---|---|---|
-| NIMS | Oliver-Pharr and Loubet, calibrated area, reduced modulus, loading work, Doerner-Nix and Saha bilayers, Mencik approximations, Bhattacharya-Nix hardness, Doerner-Nix fitting | other thin-film/multilayer models, uncertainty and FEM |
-| PopIn | Hertz load and modulus fit, depth-increment events, empirical CDF, Weibull MLE, modified Weibull CDF fit, conditional event energy and LEFM estimates | MATLAB peak-detector parity, Mason model and GUI |
-| STABiX | cubic FCC/BCC systems, Bunge rotation, pairwise m-prime, signed N factor, residual Burgers magnitude and uniaxial Schmid factors | HCP families, EBSD import, boundary maps and CPFEM |
-| TriDiMap | serpentine rasterization, raster plots, H/E and optional KAMM K-means, five KAMM descriptors, phase statistics | GMM, ISOMAP, image correlation, interpolation and 3D/4D maps |
+| NIMS | Oliver-Pharr/Loubet, calibrated area, modulus conversion, bilayer models/fitting, layered compliance and top-film modulus fitting | remaining film models, CSM correction, uncertainty and FEM |
+| PopIn | grouped increments, prominence peaks, selected-event load/depth statistics, Hertz, Weibull, conditional event energy and LEFM estimates | MATLAB six-criterion detector parity, Mason model and GUI |
+| STABiX | FCC/BCC and basal/prismatic/pyramidal HCP systems, Bunge rotations, same-phase disorientation, m-prime, N, residual Burgers, Schmid, boundary-plane geometry and paired GF2/RB maps | full HCP family coverage, pixel grain reconstruction, AFM/CRSS workflows and CPFEM |
+| TriDiMap | rasterization, KAMM, K-means, Gaussian mixtures with posteriors/AIC/BIC, phase statistics, separate interpolation/smoothing | ISOMAP, image registration and 3D/4D maps |
 
 Depth and radius are in **m**, load in **N**, stiffness in **N/m**, modulus
 and hardness in **Pa**, area in **m²**, work in **J**, energy release rate
@@ -113,8 +136,11 @@ The Doerner-Nix fit assumes known substrate modulus and thickness and does not
 provide uncertainty; a converged fit does not ensure a well-constrained
 solution. The Hertz fit fixes radius and assumes zero depth and load offsets.
 
-The jump detector groups adjacent above-threshold displacement increments; it
-is deliberately simpler than PopIn's detection criteria. Weibull fitting uses
+The grouped jump detector remains available. `popin.detect_peaks` instead uses
+prominence on first/second depth differences or dh/dP compliance; it requires
+interior peaks and is not the upstream hysteresis detector. Streamlit adds
+depth-window cropping and selectable event number and critical parameter.
+Weibull fitting uses
 maximum likelihood with zero location; this differs from fitting a plotted
 empirical CDF. Modified Weibull fitting instead uses least squares on distinct
 empirical CDF points and its scale parameter is the median; this differs from
@@ -128,8 +154,11 @@ standard deviations are floored at 0.001 Pa, matching TriDiMap's GPa-based
 constants. The ratio may be nonfinite at a singular denominator; other
 descriptors remain available. Spatial distances are not used. Clustering
 excludes missing, nonfinite and nonpositive H/E pairs
-as label 0. Labels are sorted by mean hardness, **not identified physical
-phases**, and fractions use valid pixels; KAMM is an optional third feature.
+as label 0. K-means labels are sorted by mean hardness; mixture labels follow
+the first selected feature. Neither identifies physical phases. Mixture
+probabilities remain available for uncertain measurements rejected as label 0;
+fractions include all valid feature pixels, while `phase_statistics` fractions
+use assigned finite pixels only. KAMM is an optional third feature.
 Random initialization is seeded. Rasterization assumes the first row proceeds
 left-to-right and reverses alternate rows only when explicitly selected.
 Coordinates, units and rotation conventions must be supplied consistently;
@@ -137,6 +166,14 @@ Bunge uses intrinsic ZXZ crystal-to-sample rotations, and slip pairs must be
 rotated into one Cartesian frame before comparison. Burgers residuals minimize
 over direction sign; signed N factors depend on the input vector signs.
 A 2D boundary trace cannot establish a full grain-boundary plane.
+
+Layered fitting requires known nominal thicknesses and deeper plane-strain
+moduli, ordered from surface to substrate. It does not fit every layer or
+apply CSM corrections. HCP generation needs the material's c/a; disorientation
+is defined here only for same-phase comparisons. Mixtures require the optional
+`analysis` extra, included in `streamlit`. Compare AIC/BIC only on identical
+samples/features. Map processing returns separate arrays; Streamlit uses
+processed maps only for display and keeps raw data for statistical analysis.
 
 These are research building blocks, not certified measurements. Validate
 against calibrated experiments and the original toolboxes before use in

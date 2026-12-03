@@ -66,12 +66,85 @@ def cubic_slip_systems(structure: str) -> SlipSystems:
 
     pairs = sorted({(canonical(r @ normal), canonical(r @ direction))
                     for r in Rotation.create_group("O").as_matrix()})
-    return SlipSystems([pair[0] for pair in pairs], [pair[1] for pair in pairs])
+    return SlipSystems(np.asarray([pair[0] for pair in pairs], dtype=float),
+                       np.asarray([pair[1] for pair in pairs], dtype=float))
 
 
 def mprime(first: SlipSystems, second: SlipSystems) -> NDArray[np.float64]:
     """Absolute cos(plane angle) * cos(direction angle), for all slip pairs."""
     return np.abs((first.normals @ second.normals.T) * (first.directions @ second.directions.T))
+
+
+def hexagonal_slip_systems(family: str, *, c_over_a: float = 1.633) -> SlipSystems:
+    """HCP basal <a>, prismatic <a>, or first-order pyramidal <c+a> systems.
+
+    Cartesian X follows a1, Z follows c, and a2=(-1/2,sqrt(3)/2,0).
+    Opposite plane/direction signs are equivalent; families have 3, 3 and
+    12 systems respectively. The lattice ratio must be supplied for the
+    material when using pyramidal systems. No CRSS or activity is implied.
+    """
+    ratio = positive_scalar(c_over_a, "c_over_a")
+    seeds = {
+        "basal": ([0, 0, 1], [3, 0, 0]),
+        "prismatic": ([1, 1 / np.sqrt(3), 0], [1.5, -1.5 * np.sqrt(3), 0]),
+        "pyramidal_ca": ([1, 1 / np.sqrt(3), 1 / ratio],
+                         [-1.5, -1.5 * np.sqrt(3), 3 * ratio]),
+    }
+    if family not in seeds:
+        raise ValueError("family must be 'basal', 'prismatic' or 'pyramidal_ca'")
+    normal, direction = seeds[family]
+
+    def canonical(vector: NDArray[np.float64]) -> tuple[float, ...]:
+        vector = np.round(vector / np.linalg.norm(vector), 12)
+        if vector[np.flatnonzero(vector)[0]] < 0:
+            vector = -vector
+        return tuple(vector.tolist())
+
+    pairs = sorted({(canonical(r @ normal), canonical(r @ direction))
+                    for r in Rotation.create_group("D6").as_matrix()})
+    return SlipSystems(np.asarray([pair[0] for pair in pairs], dtype=float),
+                       np.asarray([pair[1] for pair in pairs], dtype=float))
+
+
+def misorientation_angle(
+    first_angles: ArrayLike, second_angles: ArrayLike, *, symmetry: str = "none",
+) -> float:
+    """Minimum same-phase rotation angle in degrees, from Bunge degree angles.
+
+    Symmetry is 'none', 'cubic' (proper O), or 'hexagonal' (proper D6).
+    This does not reconstruct grains or define a cross-phase disorientation.
+    """
+    groups = {"none": "C1", "cubic": "O", "hexagonal": "D6"}
+    if symmetry not in groups:
+        raise ValueError("symmetry must be 'none', 'cubic' or 'hexagonal'")
+    first = Rotation.from_matrix(bunge_rotation(first_angles))
+    second = Rotation.from_matrix(bunge_rotation(second_angles))
+    group = Rotation.create_group(groups[symmetry])
+    reduced = (first.inv() * second).reduce(left=group, right=group)
+    return float(np.degrees(reduced.magnitude()))
+
+
+def boundary_trace_factor(
+    first: SlipSystems, second: SlipSystems, boundary_normal: ArrayLike,
+) -> NDArray[np.float64]:
+    """Absolute slip-plane intersection alignment times direction alignment.
+
+    This LRB/chi-style geometric factor requires an explicit 3D boundary
+    normal in the same frame. A plane parallel to the boundary has no unique
+    intersection line and is rejected rather than assigned a false zero.
+    """
+    boundary = finite_array(boundary_normal, "boundary_normal")
+    if boundary.shape != (3,) or np.linalg.norm(boundary) == 0:
+        raise ValueError("boundary_normal must be a nonzero 3-vector")
+    boundary = boundary / np.linalg.norm(boundary)
+    traces = []
+    for systems in (first, second):
+        trace = np.cross(systems.normals, boundary)
+        lengths = np.linalg.norm(trace, axis=1)
+        if np.any(lengths < 1e-12):
+            raise ValueError("a slip plane is parallel to the boundary; its intersection is undefined")
+        traces.append(trace / lengths[:, None])
+    return np.abs((traces[0] @ traces[1].T) * (first.directions @ second.directions.T))
 
 
 def schmid_factors(systems: SlipSystems, loading_direction: ArrayLike) -> NDArray[np.float64]:

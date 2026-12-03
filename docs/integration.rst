@@ -25,6 +25,9 @@ methods, workflows and citations, see:
 
 The original repositories include different licenses and third-party material.
 This project does not redistribute their example data or MATLAB code.
+It now bundles its own :doc:`reference_datasets`; the
+:doc:`notebook_coverage` review records all 13 upstream notebooks and remaining
+capability gaps.
 
 Shared data and model flow
 --------------------------
@@ -55,11 +58,13 @@ area and Loubet options are available for suitable calibrations. Bilayer
 models instead use sample plane-strain moduli :math:`E/(1-\nu^2)`, not the
 combined indenter/sample modulus.
 
-``popin`` operates on the same curve objects. Its simple increment threshold
-is **not** PopIn's MATLAB peak detector. ``slip`` accepts Cartesian slip
+``popin`` operates on the same curve objects. Its grouped increments and
+prominence-based difference peaks are **not** PopIn's MATLAB peak detector.
+``slip`` accepts Cartesian slip
 directions and normals in the same frame and applies explicit Bunge rotations.
-``maps`` operates on 2D E/H rasters in Pa; it offers KAMM, K-means clustering
-and phase statistics. KAMM uses grid-index neighbourhoods, not measured
+``maps`` operates on 2D E/H rasters in Pa; it offers KAMM, K-means, Gaussian
+mixtures, phase statistics and separate interpolation/smoothing outputs.
+KAMM uses grid-index neighbourhoods, not measured
 distances. Missing and nonpositive map pairs remain unassigned.
 
 .. list-table::
@@ -70,17 +75,20 @@ distances. Missing and nonpositive map pairs remain unassigned.
      - Not yet ported
    * - NIMS
      - Oliver-Pharr, Loubet, calibrated area, Doerner-Nix, Saha, Mencik,
-       Bhattacharya-Nix and bilayer fit
-     - Most multilayer models, CSM correction, FEM and GUI
+       Bhattacharya-Nix, bilayer fit and layered top-film modulus fit
+     - Other multilayer models, CSM correction, uncertainty and FEM
    * - PopIn
-     - Hertz, threshold events, Weibull, modified Weibull and conditional energy
+     - Hertz, increment/curvature peaks, selected-event statistics, Weibull,
+       modified Weibull and conditional energy
      - MATLAB detection parity, Mason distribution and GUI
    * - STABiX
-     - Rotations, cubic slip, m-prime, N, residual Burgers and Schmid factors
-     - EBSD import, HCP system generators, CPFEM and GUI
+     - Rotations, cubic/HCP families, same-phase disorientation, GF2/RB maps,
+       m-prime, N, residual Burgers, Schmid and boundary-plane geometry
+     - Vendor EBSD pixel import, full HCP system generators, CPFEM and MATLAB GUI
    * - TriDiMap
-     - Rasterization, KAMM, H/E clustering and phase statistics
-     - GMM, image registration, interpolation, 3D/4D and GUI
+     - Rasterization, KAMM, K-means/GMM, probabilities, AIC/BIC,
+       phase statistics and separate interpolation/smoothing
+     - Image registration, 3D/4D and original MATLAB GUI
 
 For example, the same curve can be passed independently to contact and pop-in
 analysis:
@@ -117,7 +125,10 @@ From the ``indy`` project directory, create an environment and install::
 The examples expect the source repositories under the same parent folder as
 ``indy``. Set the ``INDY_DATA_ROOT`` environment variable for notebooks if
 they are elsewhere. For scripts, pass ``--data-root`` instead. No source
-repository or example data is included in the pip distribution.
+repository or upstream measured example data is included in the pip distribution.
+For independent examples without those repositories, use
+``python examples\reference_workflows.py all`` or the reference notebook
+described in :doc:`reference_datasets`.
 
 The notebooks are independent and can be run separately or concurrently.
 Open them in Jupyter or VS Code, select the environment with the examples
@@ -164,6 +175,15 @@ event. These counts depend on the input files and settings.
 All examples are exploratory. Use instrument calibrations, acquisition
 metadata, appropriate uncertainty analysis and independent experimental
 validation before making scientific claims.
+
+Interactive workflows
+---------------------
+
+The :doc:`webapp` provides a Streamlit workbench with separate sidebar pages
+for NIMS and PopIn curves, TriDiMap H/E grids, and paired STABiX GF2/RB files.
+The example scripts and the app share the MTS workbook and GF2/RB readers.
+The workbench does not extend the underlying models to full MATLAB parity
+or automatically register different experiments.
 
 Visual identity
 ---------------

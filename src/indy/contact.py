@@ -26,14 +26,23 @@ def sample_modulus(
     indenter_poisson: float,
 ) -> NDArray[np.float64]:
     """Recover sample Young's modulus from combined indentation modulus, in Pa."""
+    ns = poisson_ratio(sample_poisson, "sample_poisson")
+    return (1 - ns**2) * sample_reduced_modulus(
+        indentation_modulus, indenter_modulus, indenter_poisson,
+    )
+
+
+def sample_reduced_modulus(
+    indentation_modulus: ArrayLike, indenter_modulus: float, indenter_poisson: float,
+) -> NDArray[np.float64]:
+    """Remove indenter compliance to obtain sample E/(1-nu²), in Pa."""
     er = finite_array(indentation_modulus, "indentation_modulus")
     ei = positive_scalar(indenter_modulus, "indenter_modulus")
-    ns = poisson_ratio(sample_poisson, "sample_poisson")
     ni = poisson_ratio(indenter_poisson, "indenter_poisson")
     compliance = 1 / er - (1 - ni**2) / ei if np.all(er > 0) else None
     if compliance is None or np.any(compliance <= 0):
         raise ValueError("indentation modulus implies a nonpositive sample compliance")
-    return (1 - ns**2) / compliance
+    return 1 / compliance
 
 
 def hertz_load(depth: ArrayLike, radius: float, indentation_modulus: float) -> NDArray[np.float64]:
@@ -249,3 +258,71 @@ def fit_doerner_nix(
     fitted_film, fitted_alpha = float(result.x[0] * scale), float(result.x[1])
     predicted = doerner_nix(h, t, fitted_film, es, alpha=fitted_alpha)
     return BilayerFit(fitted_film, fitted_alpha, predicted, predicted - y)
+
+
+def multilayer_modulus(
+    contact_radius: ArrayLike, film_thicknesses: ArrayLike,
+    film_reduced_moduli: ArrayLike, substrate_reduced_modulus: float,
+) -> NDArray[np.float64]:
+    """Layered axisymmetric compliance approximation, returning sample modulus in Pa.
+
+    Films are ordered from surface to substrate. Lengths use consistent units;
+    all moduli are E/(1-nu²), without indenter compliance. Each layer advances
+    the effective radius by 2*t/pi. No thickness or CSM correction is inferred.
+    """
+    radius = finite_array(contact_radius, "contact_radius")
+    thickness = finite_array(film_thicknesses, "film_thicknesses")
+    moduli = finite_array(film_reduced_moduli, "film_reduced_moduli")
+    substrate = positive_scalar(substrate_reduced_modulus, "substrate_reduced_modulus")
+    if (np.any(radius <= 0) or not radius.size or thickness.ndim != 1
+            or not thickness.size or moduli.shape != thickness.shape
+            or np.any(thickness <= 0) or np.any(moduli <= 0)):
+        raise ValueError("positive radii and matching nonempty positive film thicknesses/moduli are required")
+    effective_radius = radius.copy()
+    compliance = np.zeros_like(radius)
+    for t, modulus in zip(thickness, moduli):
+        compliance += t / (effective_radius * (np.pi * effective_radius + 2 * t) * modulus)
+        effective_radius = effective_radius + 2 * t / np.pi
+    compliance += 1 / (2 * effective_radius * substrate)
+    return 1 / (2 * radius * compliance)
+
+
+@dataclass(frozen=True)
+class MultilayerFit:
+    top_reduced_modulus: float
+    predicted: NDArray[np.float64]
+    residuals: NDArray[np.float64]
+
+
+def fit_multilayer_top_modulus(
+    contact_radius: ArrayLike, measured_modulus: ArrayLike, film_thicknesses: ArrayLike,
+    lower_film_moduli: ArrayLike, substrate_reduced_modulus: float, *,
+    initial_top_modulus: float = 100e9,
+) -> MultilayerFit:
+    """Fit only the surface film; all thicknesses and deeper moduli are fixed."""
+    radius = finite_array(contact_radius, "contact_radius")
+    measured = finite_array(measured_modulus, "measured_modulus")
+    thickness = finite_array(film_thicknesses, "film_thicknesses")
+    lower = finite_array(lower_film_moduli, "lower_film_moduli")
+    initial = positive_scalar(initial_top_modulus, "initial_top_modulus")
+    if (radius.ndim != 1 or radius.shape != measured.shape or radius.size < 3
+            or np.any(measured <= 0) or thickness.ndim != 1
+            or lower.ndim != 1 or len(lower) + 1 != len(thickness)):
+        raise ValueError("need three positive measurement pairs and one fewer lower modulus than films")
+    scale = float(measured.mean())
+
+    def predict(top: float) -> NDArray[np.float64]:
+        return multilayer_modulus(radius, thickness, np.r_[top, lower], substrate_reduced_modulus)
+
+    predict(initial)
+    fit = least_squares(
+        lambda x: (predict(float(x[0] * scale)) - measured) / scale,
+        [initial / scale], bounds=([1e-12], [np.inf]),
+    )
+    if not fit.success:
+        raise RuntimeError(f"multilayer fit failed: {fit.message}")
+    if np.linalg.matrix_rank(fit.jac) < 1:
+        raise ValueError("top-film modulus is not identifiable for these measurements")
+    top = float(fit.x[0] * scale)
+    prediction = predict(top)
+    return MultilayerFit(top, prediction, prediction - measured)

@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.cluster.vq import kmeans2
+from scipy.interpolate import RegularGridInterpolator
+from scipy.ndimage import gaussian_filter
 
 
 @dataclass(frozen=True)
@@ -12,6 +14,28 @@ class PhaseClustering:
     labels: NDArray[np.int64]
     centers: NDArray[np.float64]
     fractions: NDArray[np.float64]
+
+
+def _map_features(
+    hardness: ArrayLike, modulus: ArrayLike, feature_set: str, kamm_order: int,
+) -> tuple[NDArray[np.bool_], NDArray[np.float64]]:
+    h, e = np.asarray(hardness, dtype=float), np.asarray(modulus, dtype=float)
+    if h.ndim != 2 or e.shape != h.shape:
+        raise ValueError("hardness and modulus must be same-shaped 2D maps")
+    valid = np.isfinite(h) & np.isfinite(e) & (h > 0) & (e > 0)
+    if feature_set == "h":
+        columns = [h]
+    elif feature_set == "e":
+        columns = [e]
+    elif feature_set in ("he", "he_kamm"):
+        columns = [h, e]
+        if feature_set == "he_kamm":
+            columns.append(kamm_descriptors(h, e, order=kamm_order).kamm)
+    else:
+        raise ValueError("feature_set must be 'h', 'e', 'he' or 'he_kamm'")
+    for column in columns:
+        valid &= np.isfinite(column)
+    return valid, np.column_stack([column[valid] for column in columns])
 
 
 def rasterize_scan(values: ArrayLike, rows: int, columns: int, *, serpentine: bool = False) -> NDArray[np.float64]:
@@ -41,20 +65,12 @@ def cluster_phases(
     relative to valid pixels only; labels do not imply physical phase identity.
     Centers contain H, E and, when selected, KAMM in the input units.
     """
-    h = np.asarray(hardness, dtype=float)
-    e = np.asarray(modulus, dtype=float)
-    if h.ndim != 2 or e.shape != h.shape:
-        raise ValueError("hardness and modulus must be same-shaped 2D maps")
     if isinstance(phases, bool) or not isinstance(phases, (int, np.integer)) or phases < 1:
         raise ValueError("phases must be a positive integer")
-    valid = np.isfinite(h) & np.isfinite(e) & (h > 0) & (e > 0)
-    kamm = None if kamm_order is None else kamm_descriptors(h, e, order=kamm_order).kamm
-    if kamm is not None:
-        valid &= np.isfinite(kamm)
-    columns = [h[valid], e[valid]]
-    if kamm is not None:
-        columns.append(kamm[valid])
-    features = np.column_stack(columns)
+    valid, features = _map_features(
+        hardness, modulus, "he" if kamm_order is None else "he_kamm",
+        1 if kamm_order is None else kamm_order,
+    )
     if len(features) < phases or len(np.unique(features, axis=0)) < phases:
         raise ValueError("at least one distinct valid measurement per phase is required")
     mean, scale = features.mean(axis=0), features.std(axis=0)
@@ -65,10 +81,131 @@ def cluster_phases(
     order = np.argsort(physical_centers[:, 0], kind="stable")
     ordered_labels = np.empty(phases, dtype=np.int64)
     ordered_labels[order] = np.arange(1, phases + 1)
-    raster = np.zeros(h.shape, dtype=np.int64)
+    raster = np.zeros(valid.shape, dtype=np.int64)
     raster[valid] = ordered_labels[labels]
     fractions = np.bincount(raster[valid], minlength=phases + 1)[1:] / len(features)
     return PhaseClustering(raster, physical_centers[order], fractions)
+
+
+@dataclass(frozen=True)
+class GaussianMixturePhases:
+    labels: NDArray[np.int64]
+    centers: NDArray[np.float64]
+    covariances: NDArray[np.float64]
+    weights: NDArray[np.float64]
+    fractions: NDArray[np.float64]
+    posterior: NDArray[np.float64]
+    confidence: NDArray[np.float64]
+    aic: float
+    bic: float
+
+
+def gaussian_mixture_phases(
+    hardness: ArrayLike, modulus: ArrayLike, phases: int, *, feature_set: str = "he",
+    kamm_order: int = 1, minimum_posterior: float = 0.0, seed: int = 0,
+) -> GaussianMixturePhases:
+    """Full-covariance Gaussian components on standardized map features.
+
+    Requires the analysis extra. Features are H, E, H/E, or H/E/KAMM.
+    Components and posterior columns follow increasing first-feature mean.
+    Invalid pixels have NaN probabilities and label 0; uncertain valid
+    pixels retain probabilities but have label 0. Fractions use all valid
+    feature pixels, including uncertain ones. AIC/BIC use standardized data
+    and are comparable only on identical samples and feature sets.
+    """
+    from sklearn.mixture import GaussianMixture
+
+    if isinstance(phases, bool) or not isinstance(phases, (int, np.integer)) or phases < 1:
+        raise ValueError("phases must be a positive integer")
+    if not np.isfinite(minimum_posterior) or not 0 <= minimum_posterior <= 1:
+        raise ValueError("minimum_posterior must be between 0 and 1")
+    valid, features = _map_features(hardness, modulus, feature_set, kamm_order)
+    if len(features) < max(3, phases) or len(np.unique(features, axis=0)) < phases:
+        raise ValueError("need at least three valid samples and one distinct sample per component")
+    mean, scale = features.mean(axis=0), features.std(axis=0)
+    scale[scale == 0] = 1
+    standardized = (features - mean) / scale
+    model = GaussianMixture(
+        n_components=int(phases), covariance_type="full", n_init=5, max_iter=500,
+        reg_covar=1e-6, random_state=seed,
+    ).fit(standardized)
+    if not model.converged_:
+        raise RuntimeError("Gaussian mixture did not converge; review the data or component count")
+    centers = model.means_ * scale + mean
+    order = np.argsort(centers[:, 0], kind="stable")
+    probabilities = model.predict_proba(standardized)[:, order]
+    maximum = probabilities.max(axis=1)
+    labels = probabilities.argmax(axis=1) + 1
+    labels[maximum < minimum_posterior] = 0
+    raster = np.zeros(valid.shape, dtype=np.int64)
+    raster[valid] = labels
+    posterior = np.full((*valid.shape, phases), np.nan)
+    posterior[valid] = probabilities
+    confidence = np.full(valid.shape, np.nan)
+    confidence[valid] = maximum
+    fractions = np.bincount(labels, minlength=phases + 1)[1:] / len(features)
+    covariance = model.covariances_[order] * scale[None, :, None] * scale[None, None, :]
+    return GaussianMixturePhases(
+        raster, centers[order], covariance, model.weights_[order], fractions,
+        posterior, confidence, float(model.aic(standardized)), float(model.bic(standardized)),
+    )
+
+
+@dataclass(frozen=True)
+class ProcessedMap:
+    interpolated: NDArray[np.float64]
+    smoothed: NDArray[np.float64]
+    x: NDArray[np.float64]
+    y: NDArray[np.float64]
+
+
+def process_map(
+    values: ArrayLike, *, refinement: int = 1, sigma: float = 0.0,
+    fill_missing: bool = False,
+) -> ProcessedMap:
+    """Return separate normalized-interpolation and Gaussian-smoothed maps.
+
+    X/Y coordinates are original grid indices; sigma uses refined pixels.
+    Missing nearest-neighbour footprints remain missing unless fill_missing
+    is explicitly enabled. Filling is not extrapolation and is not guaranteed
+    without support. Input data are never modified. Processed pixels are
+    correlated estimates, not additional independent measurements.
+    """
+    data = np.asarray(values, dtype=float)
+    if data.ndim != 2 or min(data.shape) < 2:
+        raise ValueError("map processing requires at least two rows and columns")
+    if (isinstance(refinement, bool) or not isinstance(refinement, (int, np.integer))
+            or refinement < 1):
+        raise ValueError("refinement must be a positive integer")
+    if not np.isfinite(sigma) or sigma < 0:
+        raise ValueError("sigma must be finite and nonnegative")
+    shape = tuple((length - 1) * refinement + 1 for length in data.shape)
+    if shape[0] * shape[1] > 100_000:
+        raise ValueError("processed maps are limited to 100,000 pixels")
+    valid = np.isfinite(data)
+    if not valid.any():
+        raise ValueError("map processing requires finite measurements")
+    axes = tuple(np.arange(length) for length in data.shape)
+    y, x = (np.linspace(0, length - 1, size) for length, size in zip(data.shape, shape))
+    yy, xx = np.meshgrid(y, x, indexing="ij")
+    points = np.column_stack([yy.ravel(), xx.ravel()])
+    support = RegularGridInterpolator(axes, valid.astype(float))(points).reshape(shape)
+    numerator = RegularGridInterpolator(axes, np.where(valid, data, 0.0))(points).reshape(shape)
+    interpolated = np.full(shape, np.nan)
+    np.divide(numerator, support, out=interpolated, where=support > 0)
+    footprint = RegularGridInterpolator(
+        axes, valid.astype(float), method="nearest",
+    )(points).reshape(shape) > 0.5
+    if not fill_missing:
+        interpolated[~footprint] = np.nan
+    available = np.isfinite(interpolated)
+    numerator = gaussian_filter(np.where(available, interpolated, 0.0), sigma, mode="nearest")
+    support = gaussian_filter(available.astype(float), sigma, mode="nearest")
+    smoothed = np.full(shape, np.nan)
+    np.divide(numerator, support, out=smoothed, where=support > 0)
+    if not fill_missing:
+        smoothed[~footprint] = np.nan
+    return ProcessedMap(interpolated, smoothed, x, y)
 
 
 @dataclass(frozen=True)
