@@ -93,31 +93,40 @@ for the Python command you used to install it::
 
     py -m pip show indy-indentation
 
-To print the usual executable path for that interpreter and check whether it
-exists, run in PowerShell::
+In **PowerShell**, copy and run these commands to find the launcher for your
+own Python installation::
 
-    py -c "import sysconfig, pathlib; p = pathlib.Path(sysconfig.get_path('scripts')) / 'indy-ui.exe'; print(p); print('Exists:', p.exists())"
+    $indyScripts = py -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+    $indyLauncher = Join-Path $indyScripts "indy-ui.exe"
+    $indyLauncher
+    Test-Path -LiteralPath $indyLauncher
 
-For example, Python 3.14 installed for Alice may use
-``C:\Users\Alice\AppData\Local\Python\pythoncore-3.14-64\Scripts\indy-ui.exe``.
-The actual path depends on the selected Python installation or virtual environment.
-If the check says ``Exists: False``, a per-user installation may instead use
-the user base. Print that candidate with::
+The output shows the actual path and then ``True`` if the executable exists.
+The path depends on your Python installation or virtual environment; do not
+copy a path belonging to another user.
 
-    py -c "import site, pathlib; p = pathlib.Path(site.getuserbase()) / 'Scripts' / 'indy-ui.exe'; print(p); print('Exists:', p.exists())"
+If the result is ``True``, launch it in the **same PowerShell window**::
+
+    & $indyLauncher
+
+If the result is ``False``, a per-user installation may instead use the user
+base. Check that location with::
+
+    $indyUserBase = py -c "import site; print(site.getuserbase())"
+    $indyLauncher = Join-Path $indyUserBase "Scripts\indy-ui.exe"
+    $indyLauncher
+    Test-Path -LiteralPath $indyLauncher
+
+If this second check prints ``True``, launch it in the same window with
+``& $indyLauncher``.
 
 If neither file exists, verify the selected Python and reinstall using
 ``py -m pip install "indy-indentation[streamlit]"``. Use ``python`` instead
 of ``py`` in these commands if that is how you installed the package.
 
-When a candidate exists, run its printed path in PowerShell using the call
-operator, for example::
-
-    & "C:\Users\Alice\AppData\Local\Python\pythoncore-3.14-64\Scripts\indy-ui.exe"
-
-Replace the example with your actual path. In Command Prompt, enter the path
-in quotes without ``&``. To run ``indy-ui`` by name in new terminals, add its
-``Scripts`` directory to your user ``PATH`` through Windows Environment
+The variable is specific to the current PowerShell window; repeat the commands
+in a new window. To run ``indy-ui`` by name instead, add the directory
+containing the executable to your user ``PATH`` through Windows Environment
 Variables, then close and reopen the terminal. ``python -m indy-ui`` is not a
 valid launch command.
 

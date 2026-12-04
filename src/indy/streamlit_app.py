@@ -750,7 +750,7 @@ def _home_page() -> None:
                     st.caption(inputs)
                     st.page_link(page, label="Open workflow", icon=":material/arrow_forward:")
     st.subheader("From experiments to materials design", icon=":material/science:")
-    st.image(str(_ASSETS / "toolboxes-illustration.jpg"), width="stretch",
+    st.image(str(_ASSETS / "toolboxes-illustration.jpg"), width=700,
              alt="Materials-design overview linking displacement bursts, indentation properties, "
                  "slip transfer and property maps to experimental evidence.")
     st.caption("indy brings together NIMS contact mechanics, PopIn displacement-burst analysis, "
