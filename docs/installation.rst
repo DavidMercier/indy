@@ -54,40 +54,72 @@ Open ``http://127.0.0.1:8501``. In PowerShell, use a second terminal::
 
     Start-Process "http://127.0.0.1:8501"
 
-After installation, ``indy-ui`` can be launched from any directory. If the
-command is not found on Windows, the package may still be installed: its
-Python ``Scripts`` directory may not be on ``PATH``. Use the same Python
-command (``python`` or ``py``) that you used to install the package to find
-that directory::
+After installation, ``indy-ui`` can be launched from any directory when its
+Scripts directory is on ``PATH``. See :ref:`windows-launcher` if Windows
+does not recognize the command, and :doc:`webapp` for formats, port selection
+and scientific limitations.
 
-    python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+Understanding package information
+---------------------------------
 
-Then run the ``indy-ui.exe`` file in the printed directory. In Command Prompt,
-use ``"<printed directory>\indy-ui.exe"``; in PowerShell, use
-``& "<printed directory>\indy-ui.exe"``. To launch ``indy-ui`` by name in new
-terminals, add the printed directory to your user ``PATH`` and reopen the
-terminal. ``python -m indy-ui`` is not a valid launch command.
+Use the same Python command that installed the package to inspect it. For
+example, if you installed with ``py -m pip``, run::
 
-See :ref:`windows-launcher` for this Windows-specific fallback, and
-:doc:`webapp` for formats, port selection and scientific limitations.
+    py -m pip show indy-indentation
+
+In version 0.2.0, some fields in this output may be blank:
+
+* **Home-page:** the package supplies named Documentation, Source and Issues
+  URLs instead of the older Home-page field. See the
+  `PyPI project page <https://pypi.org/project/indy-indentation/>`_.
+* **Author-email:** no email address was supplied in the package metadata.
+* **License:** a blank field does not mean there is no license. The distribution
+  includes the project's `LICENSE file
+  <https://github.com/DavidMercier/indy/blob/main/LICENSE>`_, which contains
+  GNU General Public License version 2.
+
+These blanks do not prevent installation. Updating the metadata displayed by
+``pip show`` for a published package requires a new release.
 
 .. _windows-launcher:
 
 Windows launcher
 ----------------
 
-The ``indy-ui`` command is installed as ``indy-ui.exe`` in the Python
-environment's ``Scripts`` directory. If Windows says the command is not
-recognized, first check that the package is installed in the active
-environment::
+The ``indy-ui`` command is installed as ``indy-ui.exe`` in a Python
+``Scripts`` directory. If Windows says the command is not recognized, the
+directory may not be on ``PATH``. First check that the package is installed
+for the Python command you used to install it::
 
-    python -m pip show indy-indentation
+    py -m pip show indy-indentation
 
-If it is, locate and launch the executable as described above. To fix command
-discovery permanently, add that ``Scripts`` directory to your user ``PATH``
-through Windows Environment Variables, then close and reopen Command Prompt
-or PowerShell. Use the same Python installation for both ``pip`` and the
-launcher.
+To print the usual executable path for that interpreter and check whether it
+exists, run in PowerShell::
+
+    py -c "import sysconfig, pathlib; p = pathlib.Path(sysconfig.get_path('scripts')) / 'indy-ui.exe'; print(p); print('Exists:', p.exists())"
+
+For example, Python 3.14 installed for Alice may use
+``C:\Users\Alice\AppData\Local\Python\pythoncore-3.14-64\Scripts\indy-ui.exe``.
+The actual path depends on the selected Python installation or virtual environment.
+If the check says ``Exists: False``, a per-user installation may instead use
+the user base. Print that candidate with::
+
+    py -c "import site, pathlib; p = pathlib.Path(site.getuserbase()) / 'Scripts' / 'indy-ui.exe'; print(p); print('Exists:', p.exists())"
+
+If neither file exists, verify the selected Python and reinstall using
+``py -m pip install "indy-indentation[streamlit]"``. Use ``python`` instead
+of ``py`` in these commands if that is how you installed the package.
+
+When a candidate exists, run its printed path in PowerShell using the call
+operator, for example::
+
+    & "C:\Users\Alice\AppData\Local\Python\pythoncore-3.14-64\Scripts\indy-ui.exe"
+
+Replace the example with your actual path. In Command Prompt, enter the path
+in quotes without ``&``. To run ``indy-ui`` by name in new terminals, add its
+``Scripts`` directory to your user ``PATH`` through Windows Environment
+Variables, then close and reopen the terminal. ``python -m indy-ui`` is not a
+valid launch command.
 
 Build downloadable distributions
 --------------------------------
