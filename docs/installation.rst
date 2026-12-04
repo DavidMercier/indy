@@ -168,9 +168,42 @@ Check all four workflows with the bundled synthetic data. Review the included
 project ``LICENSE`` and artwork ``NOTICE.txt`` before public distribution.
 Do not include measured private datasets or credentials.
 
-To share downloads without PyPI, create a release on
-`GitHub <https://github.com/DavidMercier/indy/releases>`_ and attach both
-archives. A GitHub Release is a download location, not a PyPI publication.
+To share downloadable archives on
+`GitHub Releases <https://github.com/DavidMercier/indy/releases>`_, attach
+both files to a release. When Trusted Publishing is configured, publishing
+that release also triggers a PyPI upload as described below.
+
+Publish automatically with GitHub Actions
+-----------------------------------------
+
+The ``publish-pypi.yml`` workflow publishes a new release through
+`PyPI Trusted Publishing <https://docs.pypi.org/trusted-publishers/>`_,
+without storing an API token in GitHub.
+
+In the `PyPI publishing settings
+<https://pypi.org/manage/project/indy-indentation/settings/publishing/>`_,
+add a GitHub Actions trusted publisher with these values:
+
+* **Owner:** ``DavidMercier``
+* **Repository:** ``indy``
+* **Workflow name:** ``publish-pypi.yml`` (the filename only)
+* **Environment name:** ``pypi``
+
+In GitHub, configure the ``pypi`` environment under the repository's
+**Settings > Environments**. You can restrict deployment branches or tags
+and require approval where supported. The PyPI environment name must match
+the GitHub environment exactly.
+
+Commit and push ``.github/workflows/publish-pypi.yml`` before publishing.
+For each release, update ``project.version`` in ``pyproject.toml`` to a new,
+unpublished version, commit the changes, and create a GitHub release with a
+matching tag, such as ``v0.2.1`` for version ``0.2.1``. Publishing the GitHub
+release triggers the workflow: it checks the tag, runs tests, builds and
+checks the distributions, then uploads them to PyPI. Review its result under
+GitHub **Actions**. A failed check prevents publishing.
+
+The existing version 0.2.0 cannot be uploaded again. Merely pushing commits,
+creating a draft release or creating a tag does not publish a package.
 
 Publish on PyPI
 ---------------
@@ -196,9 +229,7 @@ Enter. No characters or dots appear while pasting; this is normal.
 Do not paste the token at the ordinary shell prompt.
 For future uploads, prefer a token scoped to the existing ``indy-indentation``
 project. Never put tokens in the repository, documentation or chat.
-For automated releases, prefer
-`PyPI Trusted Publishing <https://docs.pypi.org/trusted-publishers/>`_
-with GitHub Actions rather than storing a long-lived upload token.
+For automated releases, use the Trusted Publishing workflow described above.
 No upload is performed by building the package.
 
 PyPI checks name availability when publishing. For each later release, update
