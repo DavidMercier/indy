@@ -19,6 +19,11 @@ python -m pip install "indy-indentation[streamlit]"
 indy-ui
 ```
 
+On Windows, if `indy-ui` is not recognized, the install may still have
+succeeded: Python's `Scripts` directory may not be on `PATH`. See the
+[installation guide](https://indy-toolbox.readthedocs.io/en/latest/installation.html#windows-launcher)
+for how to find and run the installed launcher.
+
 For the Python library alone, use `python -m pip install indy-indentation`.
 Version [0.2.0](https://pypi.org/project/indy-indentation/0.2.0/) is published;
 no source checkout is required.
@@ -33,7 +38,10 @@ For four runnable source-data examples and Jupyter notebooks, install
 flow, assumptions and links to the original toolbox documentation.
 
 After launching `indy-ui`, open <http://127.0.0.1:8501>, start on **Welcome**, and use the left menu for
-**NIMS curves**, **PopIn curves**, **TriDiMap grids**, or **STABiX RB/GF2 files**.
+**Multilayer sample analysis** (NIMS), **Pop-in analysis**, **2D mapping** (TriDiMap),
+or **Slip transmission at grain boundaries** (STABiX).
+These topic names and the updated layout describe the current source checkout;
+the published 0.2.0 package may look different until a new release is published.
 See the [web app guide](https://indy-toolbox.readthedocs.io/en/latest/webapp.html) for formats,
 launch options, and scientific limitations.
 
@@ -46,6 +54,9 @@ From the folder containing a downloaded wheel:
 python -m pip install ".\indy_indentation-0.2.0-py3-none-any.whl[streamlit]"
 indy-ui
 ```
+
+If Windows reports that `indy-ui` is not recognized, use the Windows launcher
+instructions in the [installation guide](https://indy-toolbox.readthedocs.io/en/latest/installation.html#windows-launcher).
 
 Omit `[streamlit]` for the Python library alone. See the
 [installation and publishing guide](https://indy-toolbox.readthedocs.io/en/latest/installation.html)

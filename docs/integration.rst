@@ -179,8 +179,9 @@ validation before making scientific claims.
 Interactive workflows
 ---------------------
 
-The :doc:`webapp` provides a Streamlit workbench with separate sidebar pages
-for NIMS and PopIn curves, TriDiMap H/E grids, and paired STABiX GF2/RB files.
+The :doc:`webapp` provides a Streamlit workbench with sidebar topics for
+Multilayer sample analysis (NIMS), Pop-in analysis, 2D mapping (TriDiMap),
+and Slip transmission at grain boundaries (STABiX GF2/RB files).
 The example scripts and the app share the MTS workbook and GF2/RB readers.
 The workbench does not extend the underlying models to full MATLAB parity
 or automatically register different experiments.

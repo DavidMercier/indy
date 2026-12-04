@@ -113,8 +113,37 @@ class StreamlitWorkflowTests(unittest.TestCase):
             ["nims", "popin", "tridimap", "stabix"],
         )
         self.assertTrue(all(link.proto.page_script_hash for link in app.get("page_link")))
+        self.assertEqual(
+            [header.value for header in app.subheader[:5]],
+            ["Choose your workflow", "Multilayer sample analysis", "Pop-in analysis",
+             "2D mapping", "Slip transmission at grain boundaries"],
+        )
         self.assertFalse(any("/feed/update/" in link.url for link in app.link_button))
         self.assertFalse(any("LinkedIn post" in caption.value for caption in app.caption))
+
+    def test_workflows_keep_settings_and_results_in_responsive_panels(self):
+        workflows = [
+            ("nims", "nims_result", "nims_reference", "nims_run", "echarts_chart"),
+            ("popin", "popin_result", "popin_reference", "popin_run", "echarts_chart"),
+            ("tridimap", "grid_result", "grid_reference", "grid_run", "image"),
+            ("stabix", "stabix_data", "stabix_reference", "stabix_load", "image"),
+        ]
+        for page, state_key, reference_key, button_key, output_type in workflows:
+            with self.subTest(page=page):
+                app = self.page(page, state_key)
+                if page == "stabix":
+                    app.session_state["stabix_result"] = None
+                app.checkbox(key=reference_key).check().run()
+                app.button(key=button_key).click().run()
+                self.assertFalse(app.exception)
+                self.assertFalse(app.error)
+                row, settings, results = app.container[:3]
+                self.assertTrue(row.proto.flex_container.wrap)
+                self.assertEqual(settings.subheader[0].value, "Settings")
+                self.assertEqual(results.subheader[0].value, "Results")
+                self.assertEqual(settings.checkbox[0].key, reference_key)
+                self.assertTrue(results.get(output_type))
+                self.assertLessEqual(results.proto.width_config.pixel_width, 800)
 
     def test_upgrading_clears_old_result_shapes_with_a_notice(self):
         path = Path(__file__).resolve().parents[1] / "src" / "indy" / "streamlit_app.py"

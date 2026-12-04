@@ -55,9 +55,39 @@ Open ``http://127.0.0.1:8501``. In PowerShell, use a second terminal::
     Start-Process "http://127.0.0.1:8501"
 
 After installation, ``indy-ui`` can be launched from any directory. If the
-command is not found, activate the Python environment used for installation
-or invoke its ``Scripts\indy-ui.exe``. See :doc:`webapp` for formats, port
-selection and scientific limitations.
+command is not found on Windows, the package may still be installed: its
+Python ``Scripts`` directory may not be on ``PATH``. Use the same Python
+command (``python`` or ``py``) that you used to install the package to find
+that directory::
+
+    python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+
+Then run the ``indy-ui.exe`` file in the printed directory. In Command Prompt,
+use ``"<printed directory>\indy-ui.exe"``; in PowerShell, use
+``& "<printed directory>\indy-ui.exe"``. To launch ``indy-ui`` by name in new
+terminals, add the printed directory to your user ``PATH`` and reopen the
+terminal. ``python -m indy-ui`` is not a valid launch command.
+
+See :ref:`windows-launcher` for this Windows-specific fallback, and
+:doc:`webapp` for formats, port selection and scientific limitations.
+
+.. _windows-launcher:
+
+Windows launcher
+----------------
+
+The ``indy-ui`` command is installed as ``indy-ui.exe`` in the Python
+environment's ``Scripts`` directory. If Windows says the command is not
+recognized, first check that the package is installed in the active
+environment::
+
+    python -m pip show indy-indentation
+
+If it is, locate and launch the executable as described above. To fix command
+discovery permanently, add that ``Scripts`` directory to your user ``PATH``
+through Windows Environment Variables, then close and reopen Command Prompt
+or PowerShell. Use the same Python installation for both ``pip`` and the
+launcher.
 
 Build downloadable distributions
 --------------------------------

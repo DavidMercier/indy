@@ -15,6 +15,8 @@ Install the Streamlit workbench without a source checkout::
 Open ``http://127.0.0.1:8501``. For the library alone, use
 ``python -m pip install indy-indentation``. See :doc:`installation` for
 source and wheel installation and maintainer publishing instructions.
+On Windows, if ``indy-ui`` is not recognized, see the
+:ref:`Windows launcher instructions <windows-launcher>`.
 
 .. toctree::
    :maxdepth: 2
