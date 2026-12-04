@@ -20,8 +20,8 @@ source and wheel installation and maintainer publishing instructions.
    :maxdepth: 2
    :caption: Contents
 
-   installation
-   integration
-   webapp
-   reference_datasets
-   notebook_coverage
+   Installation and publishing <installation>
+   Toolbox integration <integration>
+   Streamlit web app <webapp>
+   Reference datasets <reference_datasets>
+   Notebook coverage <notebook_coverage>
