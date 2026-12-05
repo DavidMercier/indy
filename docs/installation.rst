@@ -176,7 +176,7 @@ that release also triggers a PyPI upload as described below.
 Publish automatically with GitHub Actions
 -----------------------------------------
 
-The ``publish-pypi.yml`` workflow publishes a new release through
+The ``python-publish.yml`` workflow publishes a new release through
 `PyPI Trusted Publishing <https://docs.pypi.org/trusted-publishers/>`_,
 without storing an API token in GitHub.
 
@@ -186,7 +186,7 @@ add a GitHub Actions trusted publisher with these values:
 
 * **Owner:** ``DavidMercier``
 * **Repository:** ``indy``
-* **Workflow name:** ``publish-pypi.yml`` (the filename only)
+* **Workflow name:** ``python-publish.yml`` (the filename only)
 * **Environment name:** ``pypi``
 
 In GitHub, configure the ``pypi`` environment under the repository's
@@ -194,13 +194,19 @@ In GitHub, configure the ``pypi`` environment under the repository's
 and require approval where supported. The PyPI environment name must match
 the GitHub environment exactly.
 
-Commit and push ``.github/workflows/publish-pypi.yml`` before publishing.
+Commit and push ``.github/workflows/python-publish.yml`` before publishing.
 For each release, update ``project.version`` in ``pyproject.toml`` to a new,
 unpublished version, commit the changes, and create a GitHub release with a
 matching tag, such as ``v0.2.1`` for version ``0.2.1``. Publishing the GitHub
-release triggers the workflow: it checks the tag, runs tests, builds and
-checks the distributions, then uploads them to PyPI. Review its result under
-GitHub **Actions**. A failed check prevents publishing.
+release triggers the workflow: it checks the tag, builds the distributions
+and uploads them to PyPI. Review its result under GitHub **Actions**.
+
+To publish an existing release that was created before the workflow existed,
+open **Actions > Upload Python Package > Run workflow** on GitHub. Select
+the default branch for the workflow, enter the existing release tag (for
+example ``v0.3.0``), and select **Run workflow**. The build checks out that
+tag, not the current branch, and verifies that the tag matches the package
+version. Check the run result before installing.
 
 The existing version 0.2.0 cannot be uploaded again. Merely pushing commits,
 creating a draft release or creating a tag does not publish a package.
